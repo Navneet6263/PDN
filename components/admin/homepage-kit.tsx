@@ -49,6 +49,8 @@ export const footerFields: FieldSpec[] = [
   link("facebookUrl", "Facebook link"),
   link("youtubeUrl", "YouTube link"),
   link("pinterestUrl", "Pinterest link"),
+  link("linkedinUrl", "LinkedIn link"),
+  link("xUrl", "X (Twitter) link"),
   {
     key: "whatsappNumber",
     label: "WhatsApp number (with country code)",

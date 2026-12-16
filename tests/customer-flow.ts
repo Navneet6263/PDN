@@ -17,7 +17,7 @@ export async function checkShopping(api: Api, base: string) {
     slug: "shopping-test-product",
     category: "shopping-test",
     published: true,
-    stock: 10,
+    openingStock: { "Free Size|Maroon": 10 },
   });
   assert.equal(created.status, 201);
   const email = "shopper@test.local",

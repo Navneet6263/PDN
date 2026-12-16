@@ -17,7 +17,7 @@ export default function PricingFields({
 }) {
   return (
     <section className="panel">
-      <h2 className="mb-5 font-medium">Pricing & inventory</h2>
+      <h2 className="mb-5 font-medium">Pricing, sizes & colours</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="label">
           Selling price (₹)
@@ -43,18 +43,6 @@ export default function PricingFields({
             className="field"
             value={draft.originalPrice}
             onChange={(e) => update("originalPrice", Number(e.target.value))}
-          />
-        </label>
-        <label className="label sm:col-span-2">
-          Stock quantity
-          <input
-            required
-            type="number"
-            min={0}
-            max={1000000}
-            className="field"
-            value={draft.stock}
-            onChange={(e) => update("stock", Number(e.target.value))}
           />
         </label>
         <label className="label sm:col-span-2">

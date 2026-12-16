@@ -5,6 +5,8 @@ import {
   ArrowUpRight,
   BarChart3,
   Boxes,
+  ClipboardList,
+  Handshake,
   FolderTree,
   Gauge,
   Image as ImageIcon,
@@ -37,9 +39,16 @@ const groups: { title: string; items: [string, LucideIcon][] }[] = [
     title: "Catalog",
     items: [
       ["Products", Shirt],
-      ["Inventory", Boxes],
       ["Categories", FolderTree],
       ["Top 10 & Search", Sparkles],
+    ],
+  },
+  {
+    title: "Stock",
+    items: [
+      ["Inventory", Boxes],
+      ["Purchases", ClipboardList],
+      ["Vendors", Handshake],
     ],
   },
   {
@@ -64,7 +73,7 @@ export function allowedSections(role: Identity["role"]) {
   return role === "admin"
     ? sections
     : role === "inventory"
-      ? ["Orders", "Inventory"]
+      ? ["Orders", "Inventory", "Purchases", "Vendors"]
       : ["Orders", "Support"];
 }
 // Orders waiting on the team: to pack, to ship, or owed a refund.

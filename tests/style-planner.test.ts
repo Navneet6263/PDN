@@ -9,10 +9,11 @@ import {
 } from "../lib/style-planner";
 import { womenProducts } from "../scripts/women-catalog";
 // Every launch product, drafts included, as if published.
-const products = womenProducts.map((p, i) => ({
+const products = womenProducts.map(({ openingStock, ...p }, i) => ({
   ...p,
   id: String(i),
   published: true,
+  stock: Object.values(openingStock).reduce((s, n) => s + n, 0),
 }));
 test("the launch catalog fills a Monday–Saturday office plan with a bold Saturday", () => {
   const plan = planProducts(products, {

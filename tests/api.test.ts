@@ -20,6 +20,7 @@ import { checkShopping } from "./customer-flow";
 import { checkCollections } from "./banner-collections";
 import { checkCoupons, checkOrders } from "./order-flow";
 import { checkWishlistAndOffers } from "./wishlist-offers";
+import { checkInventory } from "./inventory-flow";
 import { testGateway } from "../server/payments/test-gateway";
 let connection: Client,
   db: Database,
@@ -171,7 +172,7 @@ test("draft lifecycle, package data, unique slugs and durable PostgreSQL storage
       await api(`/admin/products/${p.id}`, "PUT", {
         ...draft,
         published: true,
-        stock: 3,
+        openingStock: { "Free Size|Maroon": 3 },
       })
     ).status,
     200,
@@ -274,6 +275,9 @@ test("coupons apply percent, flat and fixed-total discounts within their limits"
 
 test("only listed public coupons are offered and wishlists merge safely", async () =>
   checkWishlistAndOffers(api));
+
+test("SKUs, vendors, purchases and the stock ledger stay in step with orders", async () =>
+  checkInventory(api));
 
 test("festival banner selections validate, persist and respect scheduling", async () =>
   checkCollections(api));

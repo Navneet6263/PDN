@@ -2,7 +2,10 @@ import { z } from "zod";
 const text = (max: number) => z.string().trim().max(max);
 export const imageSchema = text(500).refine((value) => {
   if (value.includes("..")) return false;
-  if (/^\/(?:images|media)\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp)$/i.test(value)) return true;
+  if (
+    /^\/(?:images|media)\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp)$/i.test(value)
+  )
+    return true;
   try {
     const url = new URL(value);
     return (
@@ -24,7 +27,11 @@ export const productSchema = z
     subCategory: text(80),
     price: z.number().positive().max(10000000),
     originalPrice: z.number().nonnegative().max(10000000),
-    stock: z.number().int().min(0).max(1000000),
+    // Units already on the shelf for new SKUs, keyed "size|colour" ("" when
+    // the product has no sizes or colours). Ignored for SKUs with history.
+    openingStock: z
+      .record(z.string().max(80), z.number().int().min(0).max(100000))
+      .default({}),
     description: text(10000).min(10),
     material: text(300),
     care: text(1000),

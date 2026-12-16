@@ -3,12 +3,14 @@ import BrandLogo from "./BrandLogo";
 import {
   Facebook,
   Instagram,
+  Linkedin,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
   ShieldCheck,
   Sparkles,
+  Twitter,
   Youtube,
 } from "lucide-react";
 import { getStorefront } from "@/lib/api";
@@ -71,6 +73,8 @@ export default async function Footer({
     [s.facebookUrl, "Facebook", Facebook],
     [s.youtubeUrl, "YouTube", Youtube],
     [s.pinterestUrl, "Pinterest", Pinterest],
+    [s.linkedinUrl, "LinkedIn", Linkedin],
+    [s.xUrl, "X (Twitter)", Twitter],
   ].filter(([url]) => url) as [string, string, typeof Instagram][];
   const whatsapp = s.whatsappNumber?.replace(/\D/g, "");
   const payments = [
@@ -166,10 +170,15 @@ export default async function Footer({
           <div className="pb-6 lg:pb-0">
             <Link
               href="/"
-              className="inline-flex"
+              className="inline-flex flex-col items-center"
               aria-label={`${s.storeName} home`}
             >
               <BrandLogo name={s.storeName} className="h-10" />
+              {s.tagline && (
+                <span className="mt-2 whitespace-nowrap text-[9px] font-medium uppercase tracking-[.28em] text-[#3b463d]">
+                  {s.tagline}
+                </span>
+              )}
             </Link>
             <p className="mt-4 max-w-xs text-[13px] leading-6 text-[#7a6573]">
               {s.footerText}

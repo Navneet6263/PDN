@@ -36,7 +36,7 @@ export async function checkControls(api: Api) {
       slug: "rank-one",
       category: category.slug,
       published: true,
-      stock: 4,
+      openingStock: { "Free Size|Maroon": 4 },
     })
   ).json()) as Product;
   const two = (await (
@@ -45,7 +45,7 @@ export async function checkControls(api: Api) {
       slug: "rank-two",
       category: category.slug,
       published: true,
-      stock: 4,
+      openingStock: { "Free Size|Maroon": 4 },
     })
   ).json()) as Product;
   const merch = {
@@ -96,13 +96,33 @@ export async function checkControls(api: Api) {
   );
   assert.equal(orderProducts([cheap, boosted], "match", "low")[0].id, two.id);
   assert.equal(
-    (await api(`/admin/inventory/${one.id}`, "PATCH", { stock: 0 })).status,
+    (
+      await api(
+        `/admin/inventory/${one.variants!.find((v) => v.color === "Maroon")!.id}/adjust`,
+        "POST",
+        {
+          type: "count",
+          counted: 0,
+          reason: "Stock count",
+        },
+      )
+    ).status,
     200,
   );
   products = await (await api("/products")).json();
   assert.equal(topTenProducts(products).length, 0);
   assert.equal(
-    (await api(`/admin/inventory/${one.id}`, "PATCH", { delta: -1 })).status,
+    (
+      await api(
+        `/admin/inventory/${one.variants!.find((v) => v.color === "Maroon")!.id}/adjust`,
+        "POST",
+        {
+          type: "damage",
+          quantity: 1,
+          reason: "Torn",
+        },
+      )
+    ).status,
     409,
   );
   assert.equal(

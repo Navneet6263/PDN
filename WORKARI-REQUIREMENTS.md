@@ -30,7 +30,7 @@ Nothing below marked ✅ depends on invented business information. Where the sit
 | BR-04 | ✅ | Only workwear is live: Workwear Sets and Kurtis. Festive and bridal pieces are drafts, and men's and kids' items were removed. |
 | BR-05 | ❌ | The site sends no emails or SMS yet; order confirmations are on screen only. Needs an email provider. |
 | BR-06 | 🔒 | Registered business name and address fields exist (Store Settings) and are not yet filled in. |
-| BR-07 | 🔒 | Email `spoken.3764@gmail.com` and phone `+91 70040 23078` are shown. Confirm they are monitored, and the support hours. |
+| BR-07 | 🔒 | Email `hello.workari@gmail.com` and phone `+91 95993 96969` are shown. Confirm they are monitored, and the support hours. |
 | BR-08 | 🔒 | Shipping, payment, refund and return policy pages exist with **template** text (for example, a 7-day return window). Every policy must be confirmed or rewritten in Store Settings. |
 | BR-09 | 🔒 | GST, invoicing and legal requirements are not handled by the site (no GST invoice). |
 

@@ -62,6 +62,8 @@ export default async function Home() {
     s.facebookUrl,
     s.youtubeUrl,
     s.pinterestUrl,
+    s.linkedinUrl,
+    s.xUrl,
   ].filter(Boolean);
   const jsonLd = [
     {

@@ -1,6 +1,22 @@
 export type Category = string;
+// One sellable size/colour of a product. Shoppers get size, colour and
+// available; the admin also gets the shelf numbers.
+export type ProductVariant = {
+  id: string;
+  sku: string;
+  size: string;
+  color: string;
+  available: number;
+  onHand?: number;
+  reserved?: number;
+  minStock?: number;
+  active?: boolean;
+};
 export type Product = {
   id: string;
+  // Human Product ID (PRD-0001); set by the server.
+  number?: number;
+  variants?: ProductVariant[];
   slug: string;
   name: string;
   brand: string;

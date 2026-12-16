@@ -21,6 +21,8 @@ import { salesRoutes } from "./sales-routes";
 import { customerAuth } from "./customer-auth";
 import { cartRoutes, quoteCart } from "./cart-routes";
 import { reviewRoutes } from "./review-routes";
+import { inventoryRoutes } from "./inventory-routes";
+import { purchaseRoutes } from "./purchase-routes";
 import { cartSchema } from "../lib/shopping";
 import {
   adminOrderRoutes,
@@ -123,12 +125,15 @@ export function createApp(db: Database, config: ServerConfig) {
     const orders =
       (req.method === "GET" && /^\/orders(\/[^/]+)?$/.test(req.path)) ||
       (req.method === "POST" && /^\/orders\/[^/]+\/notes$/.test(req.path));
+    // Inventory runs stock, vendors and purchases end to end, but never
+    // deletes records.
     const inventory =
       role === "inventory" &&
       ((req.method === "GET" &&
         ["/products", "/categories"].includes(req.path)) ||
-        (req.method === "PATCH" &&
-          /^\/(inventory|orders)\/[^/]+$/.test(req.path)));
+        (req.method === "PATCH" && /^\/orders\/[^/]+$/.test(req.path)) ||
+        (req.method !== "DELETE" &&
+          /^\/(inventory|variants|vendors|purchases)(\/|$)/.test(req.path)));
     if (
       role === "admin" ||
       orders ||
@@ -141,6 +146,8 @@ export function createApp(db: Database, config: ServerConfig) {
   app.use(
     "/api/admin",
     storeAdminRoutes(db),
+    inventoryRoutes(db),
+    purchaseRoutes(db),
     teamRoutes(db, config.email),
     supportRoutes(db),
     salesRoutes(db),
@@ -166,6 +173,7 @@ export function createApp(db: Database, config: ServerConfig) {
       const product = await saveProduct(
         db,
         p,
+        res.locals.actor.name,
         req.method === "PUT" ? String(req.params.id) : undefined,
       );
       res.status(req.method === "POST" ? 201 : 200).json(product);
@@ -188,13 +196,41 @@ export function createApp(db: Database, config: ServerConfig) {
   }
   app.post("/api/admin/products", save);
   app.put("/api/admin/products/:id", save);
+  // A product that was sold or bought keeps its record (unpublish it
+  // instead); one with only opening stock can still be removed.
   app.delete("/api/admin/products/:id", async (req, res) => {
-    const result = await db.product.deleteMany({
-      where: { id: String(req.params.id) },
+    const id = String(req.params.id);
+    const deleted = await db.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id },
+        include: { _count: { select: { orderItems: true } } },
+      });
+      if (!product) return false;
+      const history = await tx.inventoryMove.count({
+        where: {
+          variant: { productId: id },
+          type: { notIn: ["opening", "adjustment"] },
+        },
+      });
+      const purchased = await tx.purchaseItem.count({
+        where: { variant: { productId: id } },
+      });
+      if (product._count.orderItems || history || purchased)
+        throw Object.assign(
+          new Error(
+            "This product has orders or purchases on record, so it cannot be deleted. Unpublish it to hide it from the store.",
+          ),
+          { status: 409 },
+        );
+      await tx.inventoryMove.deleteMany({
+        where: { variant: { productId: id } },
+      });
+      await tx.product.delete({ where: { id } });
+      return true;
     });
     res
-      .status(result.count ? 200 : 404)
-      .json(result.count ? { ok: true } : { error: "Product not found." });
+      .status(deleted ? 200 : 404)
+      .json(deleted ? { ok: true } : { error: "Product not found." });
   });
   app.post(
     "/api/admin/uploads",

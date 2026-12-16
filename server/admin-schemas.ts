@@ -72,6 +72,8 @@ export const settingsSchema = z.object({
   facebookUrl: socialUrl,
   youtubeUrl: socialUrl,
   pinterestUrl: socialUrl,
+  linkedinUrl: socialUrl,
+  xUrl: socialUrl,
   whatsappNumber: z
     .union([
       z.literal(""),
@@ -88,6 +90,13 @@ export const categorySchema = z.object({
   subCategories: z.array(text(80).min(1)).max(50),
   position: z.number().int().min(0).max(1000),
   active: z.boolean(),
+  // Short code used in new SKUs (WRK-KUR-0001-M). Empty = from the slug.
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{0,4}$/, "Use up to 4 letters or digits")
+    .default(""),
 });
 export const bannerSchema = z
   .object({
@@ -148,10 +157,6 @@ export const saleSchema = z.object({
   status: z.enum(["completed", "returned", "replaced", "cancelled"]),
   soldAt: z.iso.datetime(),
 });
-export const stockSchema = z.union([
-  z.object({ stock: z.number().int().min(0).max(1000000) }),
-  z.object({ delta: z.union([z.literal(-1), z.literal(1)]) }),
-]);
 export const orderUpdateSchema = z.object({
   status: z
     .enum([

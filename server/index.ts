@@ -3,6 +3,7 @@ import { openDatabase } from "./db";
 import { createApp } from "./app";
 import { onlineProviderFromEnv } from "./payments";
 import { expireStaleOrders } from "./orders";
+import { ensureVariants } from "./inventory-backfill";
 const hash = process.env.ADMIN_PASSWORD_HASH || "";
 const imageStorage =
   process.env.IMAGE_STORAGE === "local" ? "local" : "cloudinary";
@@ -31,6 +32,9 @@ try {
   );
   process.exit(1);
 }
+// Gives products from before SKU-level stock their SKUs and opening stock.
+const migrated = await ensureVariants(db);
+if (migrated) console.log(`Created SKUs for ${migrated} products.`);
 const online = onlineProviderFromEnv();
 // Says which gateway is live (never prints keys), so a deploy can be checked.
 console.log(

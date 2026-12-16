@@ -16,6 +16,12 @@ import type { Database } from "./db";
 import { quoteCart } from "./cart-routes";
 import { fail } from "./route-utils";
 import { resolveCoupon } from "./coupons";
+import {
+  releaseStock,
+  reserveStock,
+  returnStock,
+  shipStock,
+} from "./inventory";
 import type { PaymentProvider } from "./payments";
 import type { PaymentResult } from "./payments/types";
 
@@ -110,21 +116,13 @@ async function lockProducts(tx: Tx, ids: string[]) {
     await tx.$queryRaw`SELECT id FROM "Product" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
 }
 
-async function restoreStock(tx: Tx, orderId: string) {
-  // Conditional update makes restoration happen exactly once per order.
+// Conditional update makes the stock return happen exactly once per order.
+async function claimStockReturn(tx: Tx, orderId: string) {
   const claimed = await tx.order.updateMany({
     where: { id: orderId, stockRestored: false },
     data: { stockRestored: true },
   });
-  if (!claimed.count) return;
-  const items = await tx.orderItem.findMany({
-    where: { orderId, productId: { not: null } },
-  });
-  for (const item of items)
-    await tx.product.updateMany({
-      where: { id: item.productId! },
-      data: { stock: { increment: item.quantity } },
-    });
+  return claimed.count > 0;
 }
 
 export async function placeOrder(
@@ -193,20 +191,13 @@ export async function placeOrder(
       where: { id: { in: cart.map((i) => i.productId) } },
       select: { id: true, originalPrice: true },
     });
-    const totalsByProduct = new Map<string, number>();
-    for (const line of quote.lines)
-      totalsByProduct.set(
-        line.productId,
-        (totalsByProduct.get(line.productId) || 0) + line.quantity,
-      );
-    for (const [id, quantity] of totalsByProduct) {
-      const updated = await tx.product.updateMany({
-        where: { id, stock: { gte: quantity } },
-        data: { stock: { decrement: quantity } },
-      });
-      if (!updated.count)
-        throw fail("Some items just sold out. Review your bag.", 409);
-    }
+    await reserveStock(
+      tx,
+      quote.lines.map((l) => ({
+        variantId: l.variantId!,
+        quantity: l.quantity,
+      })),
+    );
     const cod = input.paymentMethod === "cod";
     const order = await tx.order.create({
       data: {
@@ -225,6 +216,7 @@ export async function placeOrder(
         items: {
           create: quote.lines.map((l) => ({
             productId: l.productId,
+            variantId: l.variantId,
             name: l.name,
             slug: l.slug,
             image: l.image,
@@ -409,8 +401,17 @@ export async function changeStatus(
         `An order that is ${order.status.replaceAll("_", " ")} cannot become ${next.replaceAll("_", " ")}.`,
         409,
       );
-    if (next === "cancelled" || next === "returned")
-      await restoreStock(tx, orderId);
+    const items = await tx.orderItem.findMany({
+      where: { orderId },
+      select: { variantId: true, quantity: true },
+    });
+    // Cancelling is only possible before shipping, returning only after.
+    if (next === "cancelled" && (await claimStockReturn(tx, orderId)))
+      await releaseStock(tx, items);
+    if (next === "returned" && (await claimStockReturn(tx, orderId)))
+      await returnStock(tx, orderId, order.number, items, actor);
+    if (next === "shipped")
+      await shipStock(tx, orderId, order.number, items, actor);
     // Cash collected at the door completes a COD payment.
     const codCollected = next === "delivered" && order.paymentMethod === "cod";
     if (codCollected)

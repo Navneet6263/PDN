@@ -6,7 +6,6 @@ import {
   categorySchema,
   bannerSchema,
   merchSchema,
-  stockSchema,
 } from "./admin-schemas";
 import { body, fail } from "./route-utils";
 export function publicStoreRoutes(db: Database, onlinePayments = false) {
@@ -136,24 +135,6 @@ export function storeAdminRoutes(db: Database) {
         where: { id: String(req.params.id) },
         data,
         select: { id: true },
-      }),
-    );
-  });
-  router.patch("/inventory/:id", async (req, res) => {
-    const data = body(stockSchema, req);
-    const id = String(req.params.id);
-    if ("delta" in data) {
-      const result = await db.product.updateMany({
-        where: { id, stock: data.delta < 0 ? { gt: 0 } : { lt: 1000000 } },
-        data: { stock: { increment: data.delta } },
-      });
-      if (!result.count)
-        throw fail("Stock limit reached or product no longer exists.", 409);
-    } else await db.product.update({ where: { id }, data });
-    res.json(
-      await db.product.findUnique({
-        where: { id },
-        select: { id: true, stock: true },
       }),
     );
   });

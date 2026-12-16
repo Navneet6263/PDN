@@ -121,7 +121,7 @@ export type TrustItem = {
 };
 export const defaultSettings = {
   storeName: "Workari",
-  tagline: "Workwear for women",
+  tagline: "Made for your workdays",
   announcement: "ROOTED IN TRADITION. MADE FOR YOUR EVERYDAY.",
   heroTitle: "A little tradition. A little you.",
   heroSubtitle: "Discover pieces that tell your story.",
@@ -137,8 +137,8 @@ export const defaultSettings = {
   storyTitle: "Feeling like yourself is timeless.",
   storyText: "Indian roots, a modern point of view.",
   footerText: "Thoughtful pieces. Meaningful moments.",
-  contactEmail: "spoken.3764@gmail.com",
-  contactPhone: "+91 70040 23078",
+  contactEmail: "hello.workari@gmail.com",
+  contactPhone: "+91 95993 96969",
   seoTitle: "Workari | Workwear for women",
   seoDescription:
     "Workwear for women: kurta sets, co-ords and kurtis for your working week.",
@@ -171,6 +171,8 @@ export const defaultSettings = {
   facebookUrl: "",
   youtubeUrl: "",
   pinterestUrl: "",
+  linkedinUrl: "",
+  xUrl: "",
   whatsappNumber: "",
   newsletterTitle: "Be the first to know",
   newsletterText:

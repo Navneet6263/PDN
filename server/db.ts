@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../generated/prisma/client";
 import type { Product } from "../lib/types";
+import { syncVariants } from "./inventory";
 export function openDatabase(url = process.env.DATABASE_URL) {
   if (!url)
     throw new Error(
@@ -28,12 +29,34 @@ export function openDatabase(url = process.env.DATABASE_URL) {
   });
 }
 export type Database = ReturnType<typeof openDatabase>;
-const include = { packageContents: { orderBy: { position: "asc" as const } } };
+const include = {
+  packageContents: { orderBy: { position: "asc" as const } },
+  variants: {
+    orderBy: [{ createdAt: "asc" as const }, { sku: "asc" as const }],
+  },
+};
 type Row = Prisma.ProductGetPayload<{ include: typeof include }>;
-function serialize(row: Row): Product {
-  const { createdAt, updatedAt, packageContents, ...p } = row;
+function serialize(row: Row, admin = false): Product {
+  const { createdAt, updatedAt, packageContents, variants, ...p } = row;
   return {
     ...p,
+    variants: variants
+      .filter((v) => admin || v.active)
+      .map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        size: v.size,
+        color: v.color,
+        available: Math.max(0, v.onHand - v.reserved),
+        ...(admin
+          ? {
+              onHand: v.onHand,
+              reserved: v.reserved,
+              minStock: v.minStock,
+              active: v.active,
+            }
+          : {}),
+      })),
     price: Number(p.price),
     originalPrice: Number(p.originalPrice),
     packageContents: packageContents.map(({ name, quantity }) => ({
@@ -56,7 +79,7 @@ export async function readProducts(
       include,
       orderBy: { createdAt: "desc" },
     })
-  ).map(serialize);
+  ).map((row) => serialize(row, admin));
   if (admin) return products;
   const ratings = await db.review.groupBy({
     by: ["productId"],
@@ -104,24 +127,34 @@ export async function readProduct(
 }
 export async function saveProduct(
   db: Database,
-  data: Omit<Product, "id">,
+  data: Omit<Product, "id" | "stock" | "number" | "variants"> & {
+    openingStock?: Record<string, number>;
+  },
+  actor: string,
   id?: string,
 ) {
-  // Nested writes keep product fields and package items in one transaction.
-  const { packageContents, ...fields } = data;
+  // Product fields, package items and SKUs change in one transaction.
+  const { packageContents, openingStock = {}, ...fields } = data;
   const items = packageContents.map((item, position) => ({
     ...item,
     position,
   }));
-  const p = id
-    ? await db.product.update({
-        where: { id },
-        data: { ...fields, packageContents: { deleteMany: {}, create: items } },
-        include,
-      })
-    : await db.product.create({
-        data: { ...fields, packageContents: { create: items } },
-        include,
-      });
-  return serialize(p);
+  return db.$transaction(async (tx) => {
+    const p = id
+      ? await tx.product.update({
+          where: { id },
+          data: {
+            ...fields,
+            packageContents: { deleteMany: {}, create: items },
+          },
+        })
+      : await tx.product.create({
+          data: { ...fields, packageContents: { create: items } },
+        });
+    await syncVariants(tx, p.id, openingStock, actor);
+    return serialize(
+      await tx.product.findUniqueOrThrow({ where: { id: p.id }, include }),
+      true,
+    );
+  });
 }

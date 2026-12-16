@@ -255,6 +255,20 @@ const rows: Row[] = [
 const workwear = (r: Row) =>
   r.category === "workwear-sets" || r.category === "kurtis";
 
+// Launch counts per product, spread evenly over its sizes and colours.
+const launchStock = [18, 12, 6, 40, 24, 20, 22, 26, 15, 21, 9];
+function spread(total: number, sizes: string[], colors: string[]) {
+  const keys = (sizes.length ? sizes : [""]).flatMap((s) =>
+    (colors.length ? colors : [""]).map((c) => `${s}|${c}`),
+  );
+  return Object.fromEntries(
+    keys.map((k, i) => [
+      k,
+      Math.floor(total / keys.length) + (i < total % keys.length ? 1 : 0),
+    ]),
+  );
+}
+
 export const womenProducts = rows.map((r, i) =>
   productSchema.parse({
     name: r.name,
@@ -264,7 +278,11 @@ export const womenProducts = rows.map((r, i) =>
     subCategory: r.subCategory,
     price: r.price,
     originalPrice: r.mrp,
-    stock: [18, 12, 6, 40, 24, 20, 22, 26, 15, 21, 9][i],
+    openingStock: spread(
+      launchStock[i] ?? 0,
+      r.sizes || ["XS", "S", "M", "L", "XL", "XXL"],
+      r.colors,
+    ),
     image: `/images/women/${r.slug}.webp`,
     gallery: [1, 2, 3].map(
       (n) => `/images/women/${r.slug}${n === 1 ? "" : `-${n}`}.webp`,

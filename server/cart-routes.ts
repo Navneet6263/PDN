@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Database } from "./db";
 import type { PaymentProvider } from "./payments";
 import { paymentOptions } from "./order-routes";
+import { variantSize } from "./inventory";
 export async function quoteCart(
   db: Pick<Database, "product">,
   items: CartItem[],
@@ -19,29 +20,45 @@ export async function quoteCart(
       published: true,
       categoryRecord: { active: true },
     },
+    include: { variants: { where: { active: true } } },
   });
   const lines = items.map((i) => {
     const p = products.find((p) => p.id === i.productId);
-    const totalQuantity = items
-      .filter((j) => j.productId === i.productId)
+    const v = p?.variants.find(
+      (v) => v.size === variantSize(i.size) && v.color === i.color,
+    );
+    const available = v ? Math.max(0, v.onHand - v.reserved) : 0;
+    // The same SKU can sit on more than one line only via old carts.
+    const wanted = items
+      .filter(
+        (j) =>
+          j.productId === i.productId &&
+          j.size === i.size &&
+          j.color === i.color,
+      )
       .reduce((s, j) => s + j.quantity, 0);
+    const sizeLabel = i.size === "One size" ? "" : ` in size ${i.size}`;
     const error = !p
       ? "This product is no longer available."
       : (p.sizes.length ? !p.sizes.includes(i.size) : i.size !== "One size")
         ? "Please choose an available size."
         : (p.colors.length ? !p.colors.includes(i.color) : i.color !== "")
           ? "Please choose an available colour."
-          : totalQuantity > p.stock
-            ? `Only ${p.stock} available across sizes.`
-            : "";
+          : !v || !available
+            ? `Sold out${sizeLabel}.`
+            : wanted > available
+              ? `Only ${available} left${sizeLabel}.`
+              : "";
     return {
       ...i,
+      variantId: v?.id || null,
+      sku: v?.sku || "",
       name: p?.name || "Unavailable product",
       slug: p?.slug || "",
       image: p?.image || "",
       price: Number(p?.price || 0),
       mrp: Math.max(Number(p?.originalPrice || 0), Number(p?.price || 0)),
-      stock: p?.stock || 0,
+      stock: available,
       error,
     };
   });

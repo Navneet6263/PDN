@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import AdminFrame, { allowedSections } from "./AdminFrame";
 import Merchandising from "./Merchandising";
-import InventoryPanel from "./InventoryPanel";
+import InventoryPanel from "./stock/InventoryPanel";
+import PurchasesPanel from "./stock/PurchasesPanel";
+import VendorsPanel from "./stock/VendorsPanel";
+import StockAlerts from "./stock/StockAlerts";
 import ResourcePanel from "./ResourcePanel";
 import SettingsPanel from "./SettingsPanel";
 import { resources } from "./resource-config";
@@ -29,6 +32,8 @@ export default function AdminApp() {
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [orderFilter, setOrderFilter] = useState("");
+  // Vendor to open a new purchase for when jumping to Purchases.
+  const [newPurchase, setNewPurchase] = useState<string | null>(null);
   useEffect(() => {
     request<Identity>("/auth/me")
       .then((identity) => {
@@ -128,6 +133,7 @@ export default function AdminApp() {
       page={page}
       onPage={(p) => {
         setOrderFilter("");
+        setNewPurchase(null);
         go(p);
       }}
       onLogout={() => void logout()}
@@ -169,7 +175,26 @@ export default function AdminApp() {
       ) : page === "Top 10 & Search" ? (
         <Merchandising products={products} refresh={refresh} />
       ) : page === "Inventory" ? (
-        <InventoryPanel products={products} refresh={refresh} />
+        <InventoryPanel
+          canEdit={actor.role !== "support"}
+          onPurchase={() => {
+            go("Purchases");
+            setNewPurchase("");
+          }}
+        />
+      ) : page === "Purchases" ? (
+        <PurchasesPanel
+          startNew={newPurchase}
+          onStarted={() => setNewPurchase(null)}
+        />
+      ) : page === "Vendors" ? (
+        <VendorsPanel
+          canDelete={actor.role === "admin"}
+          onPurchase={(vendorId) => {
+            go("Purchases");
+            setNewPurchase(vendorId);
+          }}
+        />
       ) : editor !== undefined ? (
         <ProductForm
           product={editor}
@@ -224,6 +249,13 @@ export default function AdminApp() {
                 onOrders={(status) => {
                   setOrderFilter(status);
                   go("Orders");
+                }}
+              />
+              <StockAlerts
+                onInventory={() => go("Inventory")}
+                onPurchase={() => {
+                  go("Purchases");
+                  setNewPurchase("");
                 }}
               />
               <h2 className="mb-4 text-sm font-medium text-muted">

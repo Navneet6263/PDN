@@ -46,7 +46,7 @@ export async function checkWishlistAndOffers(api: Api) {
           ...seed[0],
           slug,
           published: true,
-          stock: 5,
+          openingStock: { "Free Size|Maroon": 5 },
         })
       ).json()
     ).id as string;

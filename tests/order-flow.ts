@@ -35,7 +35,7 @@ export async function checkOrders(api: Api, base: string) {
       published: true,
       price: 600,
       originalPrice: 900,
-      stock: 3,
+      openingStock: { "Free Size|Maroon": 3 },
     })
   ).json();
   const stock = async () =>
@@ -366,7 +366,7 @@ export async function checkCoupons(api: Api) {
       published: true,
       price: 1500,
       originalPrice: 2000,
-      stock: 20,
+      openingStock: { "Free Size|Maroon": 20 },
     })
   ).json();
   const account = await api(

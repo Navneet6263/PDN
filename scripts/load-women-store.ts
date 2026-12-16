@@ -12,6 +12,7 @@
 import "dotenv/config";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { openDatabase } from "../server/db";
+import { syncVariants } from "../server/inventory";
 import { defaultSettings } from "../lib/store-types";
 import { womenDepartments, womenProducts } from "./women-catalog";
 
@@ -80,7 +81,7 @@ try {
 
       const ids: Record<string, string> = {};
       for (const p of womenProducts) {
-        const { packageContents, ...data } = p;
+        const { packageContents, openingStock, ...data } = p;
         const items = packageContents.map((item, position) => ({
           ...item,
           position,
@@ -94,6 +95,8 @@ try {
           },
           select: { id: true },
         });
+        // Opening stock lands only on SKUs that have no history yet.
+        await syncVariants(tx, row.id, openingStock, "Catalog script");
         ids[p.slug] = row.id;
       }
 
@@ -251,7 +254,7 @@ try {
       const content = {
         ...current,
         storeName: "Workari",
-        tagline: "Workwear for women",
+        tagline: "Made for your workdays",
         announcement: strip.join(" · "),
         announcements: strip,
         heroTitle:

@@ -14,7 +14,7 @@ export const resources: Record<string, ResourceConfig> = {
     title: "Categories",
     description:
       "Control navigation order and product categories. Lower position appears first. Hiding a category hides its products from the storefront.",
-    columns: ["label", "slug", "position", "active"],
+    columns: ["label", "slug", "code", "position", "active"],
     remove: true,
     blank: {
       slug: "",
@@ -23,9 +23,15 @@ export const resources: Record<string, ResourceConfig> = {
       subCategories: [],
       position: 0,
       active: true,
+      code: "",
     },
     fields: [
       { key: "label", label: "Category name", required: true },
+      {
+        key: "code",
+        label: "SKU code",
+        hint: "Up to 4 letters, e.g. KUR for kurtas. Used in new SKUs (WRK-KUR-0001-M); existing SKUs never change. Empty = first letters of the slug.",
+      },
       {
         key: "slug",
         label: "URL slug",

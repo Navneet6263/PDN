@@ -50,11 +50,11 @@ export default function StoreNavigation({ store }: { store: Storefront }) {
             <span className="flex flex-col">
               <BrandLogo
                 name={store.settings.storeName}
-                className="h-7 sm:h-9"
+                className="h-7 sm:h-9 xl:h-10"
                 priority
               />
               {store.settings.tagline && (
-                <span className="mt-1.5 hidden text-[8px] font-semibold uppercase tracking-[.26em] text-[#7d8a80] sm:block">
+                <span className="mt-1.5 hidden whitespace-nowrap text-center text-[7.5px] font-medium uppercase tracking-[.24em] text-[#3b463d] sm:block">
                   {store.settings.tagline}
                 </span>
               )}

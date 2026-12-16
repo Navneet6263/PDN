@@ -10,6 +10,7 @@ import PricingFields from "./PricingFields";
 import { blank } from "./form-model";
 import PolicyFields from "./PolicyFields";
 import SeoFields from "./SeoFields";
+import VariantStock from "./VariantStock";
 export default function ProductForm({
   product,
   onClose,
@@ -27,7 +28,9 @@ export default function ProductForm({
         if (!product)
           setDraft((d) => ({
             ...d,
-            category: rows.some((c) => c.slug === d.category) ? d.category : rows[0]?.slug || "",
+            category: rows.some((c) => c.slug === d.category)
+              ? d.category
+              : rows[0]?.slug || "",
           }));
       })
       .catch((e) => setError(e.message));
@@ -38,11 +41,14 @@ export default function ProductForm({
   });
   const [sizes, setSizes] = useState(product?.sizes.join(", ") || "");
   const [colors, setColors] = useState(product?.colors.join(", ") || "");
+  const [opening, setOpening] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const update = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) =>
-    setDraft((p) => ({ ...p, [key]: value }));
+  const update = <K extends keyof typeof draft>(
+    key: K,
+    value: (typeof draft)[K],
+  ) => setDraft((p) => ({ ...p, [key]: value }));
   const split = (value: string) =>
     Array.from(
       new Set(
@@ -68,6 +74,7 @@ export default function ProductForm({
           image: draft.gallery[0],
           sizes: split(sizes),
           colors: split(colors),
+          openingStock: opening,
         }),
       });
       onSaved();
@@ -89,7 +96,14 @@ export default function ProductForm({
           >
             <ArrowLeft size={14} /> All products
           </button>
-          <h1 className="serif text-3xl">{product ? "Edit product" : "Add a new piece"}</h1>
+          <h1 className="serif text-3xl">
+            {product ? "Edit product" : "Add a new piece"}
+          </h1>
+          {product?.number && (
+            <p className="mt-1 text-xs text-muted">
+              Product ID PRD-{String(product.number).padStart(4, "0")}
+            </p>
+          )}
         </div>
         <button disabled={busy || uploading} className="btn rounded-lg">
           <Save size={15} />
@@ -104,7 +118,10 @@ export default function ProductForm({
           {error}
         </p>
       )}
-      <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <fieldset
+        disabled={busy}
+        className="grid min-w-0 items-start gap-6 xl:grid-cols-[1.5fr_1fr]"
+      >
         <div className="space-y-6">
           <section className="panel">
             <h2 className="mb-5 font-medium">Product details</h2>
@@ -155,7 +172,9 @@ export default function ProductForm({
                 <select
                   className="field capitalize"
                   value={draft.category}
-                  onChange={(e) => update("category", e.target.value as Product["category"])}
+                  onChange={(e) =>
+                    update("category", e.target.value as Product["category"])
+                  }
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.slug}>
@@ -246,7 +265,8 @@ export default function ProductForm({
               Feature this product
             </label>
             <p className="mt-4 text-xs leading-5 text-muted">
-              Unpublished products are saved as drafts and hidden from customers.
+              Unpublished products are saved as drafts and hidden from
+              customers.
             </p>
           </section>
           <ImageFields
@@ -267,6 +287,13 @@ export default function ProductForm({
             setSizes={setSizes}
             colors={colors}
             setColors={setColors}
+          />
+          <VariantStock
+            sizes={split(sizes)}
+            colors={split(colors)}
+            variants={product?.variants || []}
+            opening={opening}
+            onOpening={setOpening}
           />
         </div>
       </fieldset>
