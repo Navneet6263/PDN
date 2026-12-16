@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client";
-import type { CouponRule } from "../lib/orders";
+import type { CouponRule, Offer } from "../lib/orders";
 import type { Database } from "./db";
 import { body, fail } from "./route-utils";
 
@@ -75,6 +75,7 @@ export const couponSchema = z
       .max(100)
       .default([]),
     active: z.boolean(),
+    listed: z.boolean().default(false),
     startsAt: z.iso.datetime().nullable().default(null),
     endsAt: z.iso.datetime().nullable().default(null),
   })
@@ -90,6 +91,44 @@ export const couponSchema = z
     message: "End date must be after start date",
     path: ["endsAt"],
   });
+
+// Codes shoppers may see in "Available offers": listed, live, open to every
+// customer and not used up. Fixed-total codes are for payment tests only and
+// are never advertised.
+export function offerRoutes(db: Database) {
+  const router = Router();
+  router.get("/offers", async (_req, res) => {
+    const now = new Date();
+    const rows = await db.coupon.findMany({
+      where: {
+        listed: true,
+        active: true,
+        type: { not: "fixed_total" },
+        allowedEmails: { isEmpty: true },
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        ],
+      },
+      orderBy: { minOrder: "asc" },
+      take: 20,
+    });
+    const open = await Promise.all(
+      rows.map(
+        async (c) =>
+          c.maxUses === 0 ||
+          (await db.order.count({
+            where: { couponCode: c.code, status: { not: "cancelled" } },
+          })) < c.maxUses,
+      ),
+    );
+    const offers: Offer[] = rows
+      .filter((_c, i) => open[i])
+      .map((c) => ({ ...rule(c), endsAt: c.endsAt?.toISOString() ?? null }));
+    res.json(offers);
+  });
+  return router;
+}
 
 export function couponAdminRoutes(db: Database) {
   const router = Router();

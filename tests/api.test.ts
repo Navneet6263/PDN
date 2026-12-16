@@ -19,6 +19,7 @@ import {
 import { checkShopping } from "./customer-flow";
 import { checkCollections } from "./banner-collections";
 import { checkCoupons, checkOrders } from "./order-flow";
+import { checkWishlistAndOffers } from "./wishlist-offers";
 import { testGateway } from "../server/payments/test-gateway";
 let connection: Client,
   db: Database,
@@ -270,6 +271,9 @@ test("orders reserve stock, take COD or online payment and follow fulfilment rul
 
 test("coupons apply percent, flat and fixed-total discounts within their limits", async () =>
   checkCoupons(api));
+
+test("only listed public coupons are offered and wishlists merge safely", async () =>
+  checkWishlistAndOffers(api));
 
 test("festival banner selections validate, persist and respect scheduling", async () =>
   checkCollections(api));

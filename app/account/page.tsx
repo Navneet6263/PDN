@@ -1,37 +1,26 @@
+import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Account from "@/components/shop/Account";
 import Footer from "@/components/Footer";
-export const metadata = {
-  title: "My account",
+
+// Private page: never indexed. /account?mode=signup opens the sign-up form;
+// ?next=/checkout returns there after signing in (only same-site paths).
+export const metadata: Metadata = {
+  title: "Login or sign up",
   robots: { index: false, follow: false },
 };
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string; next?: string }>;
+}) {
+  const { mode, next } = await searchParams;
+  const safeNext = next && /^\/(?![/\\])/.test(next) ? next : undefined;
   return (
-    <div className="storefront min-h-screen">
+    <div className="storefront min-h-screen bg-[#faf7f5]">
       <Header />
-      <main className="shell py-8 md:py-14">
-        <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-[#e9ebef] md:grid-cols-2">
-          <div className="relative hidden bg-[#f4eee8] md:block">
-            <img
-              src="/images/women/ivory-shirt-and-trouser-set.webp"
-              alt="An everyday look from our collection"
-              className="h-full w-full object-cover object-top"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#302932]/85 to-transparent px-7 pb-8 pt-20 text-white">
-              <p className="text-2xl font-bold">
-                Your next chapter.
-                <br />
-                Your next favourite.
-              </p>
-              <p className="mt-3 text-sm text-white/85">
-                Keep your bag, address and reviews in one place.
-              </p>
-            </div>
-          </div>
-          <div className="bg-white p-6 sm:p-9">
-            <Account />
-          </div>
-        </div>
+      <main className="shell py-8 md:py-16">
+        <Account signup={mode === "signup"} next={safeNext} />
       </main>
       <Footer />
     </div>

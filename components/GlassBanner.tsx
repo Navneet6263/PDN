@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import ResponsivePicture from "./ResponsivePicture";
 
 export type GlassBannerContent = {
   title: string;
@@ -40,18 +41,19 @@ export default function GlassBanner({
     <div
       className={`group relative isolate flex overflow-hidden rounded-[28px] bg-[#f3e7e2] ${hero ? "min-h-[520px] sm:min-h-[540px] md:min-h-[560px] lg:min-h-[600px]" : "min-h-[340px] md:min-h-[380px]"} items-end p-3 sm:p-5 md:p-10 ${place}`}
     >
-      <picture className="absolute inset-0 -z-10">
-        {b.mobileImage && (
-          <source media="(max-width:640px)" srcSet={b.mobileImage} />
-        )}
-        <img
-          src={b.image}
-          alt=""
-          fetchPriority={priority ? "high" : undefined}
-          loading={priority ? "eager" : "lazy"}
-          className={`h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03] ${hero ? "hero-zoom" : ""}`}
-        />
-      </picture>
+      <ResponsivePicture
+        src={b.image}
+        mobileSrc={b.mobileImage}
+        alt=""
+        sizes={
+          hero
+            ? "(max-width:1440px) 100vw, 1440px"
+            : "(max-width:768px) 100vw, 50vw"
+        }
+        eager={priority}
+        pictureClassName="absolute inset-0 -z-10"
+        className={`h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03] ${hero ? "hero-zoom" : ""}`}
+      />
       {/* Soft wash so text stays readable over any photo. */}
       <div
         aria-hidden="true"

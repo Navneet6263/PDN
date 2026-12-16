@@ -5,25 +5,35 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Catalog from "@/components/Catalog";
+import ResponsivePicture from "@/components/ResponsivePicture";
 import { getProducts, getStorefront } from "@/lib/api";
 type Props = { params: Promise<{ id: string }> };
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const store = await getStorefront(),
-    banner = store.banners.find((b) => b.id === id && b.destination === "collection");
-  if (!banner) return { title: "Collection unavailable", robots: { index: false } };
+    banner = store.banners.find(
+      (b) => b.id === id && b.destination === "collection",
+    );
+  if (!banner)
+    return { title: "Collection unavailable", robots: { index: false } };
   return {
     title: banner.title,
     description: banner.subtitle,
     alternates: { canonical: `/collection/${id}` },
-    openGraph: { title: banner.title, description: banner.subtitle, images: [banner.image] },
+    openGraph: {
+      title: banner.title,
+      description: banner.subtitle,
+      images: [banner.image],
+    },
   };
 }
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const [store, all] = await Promise.all([getStorefront(), getProducts()]);
-  const banner = store.banners.find((b) => b.id === id && b.destination === "collection");
+  const banner = store.banners.find(
+    (b) => b.id === id && b.destination === "collection",
+  );
   if (!banner) notFound();
   const selected = banner.productIds || [];
   const products = selected.flatMap((id, index) => {
@@ -51,20 +61,27 @@ export default async function Page({ params }: Props) {
               <p className="mb-3 text-xs font-bold uppercase tracking-widest text-pink-600">
                 {banner.eyebrow || "The occasion edit"}
               </p>
-              <h1 className="text-3xl font-extrabold sm:text-4xl">{banner.title}</h1>
-              <p className="mt-4 text-sm leading-6 text-gray-600">{banner.subtitle}</p>
-              <a href="#catalog" className="mt-5 text-sm font-bold text-pink-600">
+              <h1 className="text-3xl font-extrabold sm:text-4xl">
+                {banner.title}
+              </h1>
+              <p className="mt-4 text-sm leading-6 text-gray-600">
+                {banner.subtitle}
+              </p>
+              <a
+                href="#catalog"
+                className="mt-5 text-sm font-bold text-pink-600"
+              >
                 Explore {products.length} selected styles ↓
               </a>
             </div>
-            <picture>
-              <source media="(max-width:640px)" srcSet={banner.mobileImage || banner.image} />
-              <img
-                src={banner.image}
-                alt={banner.title}
-                className="h-64 w-full object-cover object-top sm:h-80"
-              />
-            </picture>
+            <ResponsivePicture
+              src={banner.image}
+              mobileSrc={banner.mobileImage}
+              alt={banner.title}
+              sizes="(max-width:768px) 100vw, 50vw"
+              eager
+              className="h-64 w-full object-cover object-top sm:h-80"
+            />
           </div>
         </section>
         <Suspense>

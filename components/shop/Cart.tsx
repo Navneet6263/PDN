@@ -1,10 +1,13 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { itemKey, request, type CartItem } from "@/lib/shopping";
 import { money } from "@/lib/types";
 import { orderTotals, type ChargeSettings } from "@/lib/orders";
 import { useShopping } from "./ShoppingProvider";
+import { BagOffers } from "./Offers";
+import { useWishlist } from "./WishlistProvider";
 export type Quote = {
   lines: (CartItem & {
     name: string;
@@ -22,6 +25,7 @@ export type Quote = {
 export default function Cart() {
   const { items, customer, ready, busy, change, error, refresh } =
     useShopping();
+  const wishlist = useWishlist();
   const [quote, setQuote] = useState<Quote | null>(null),
     [note, setNote] = useState("");
   useEffect(() => {
@@ -42,6 +46,16 @@ export default function Cart() {
       current = false;
     };
   }, [items, ready]);
+  // Saves the style, then takes this line out of the bag.
+  async function moveToWishlist(index: number) {
+    const id = items[index].productId;
+    try {
+      if (!wishlist.has(id)) await wishlist.toggle(id);
+      await change(items.filter((_, n) => n !== index));
+    } catch (e) {
+      setNote((e as Error).message);
+    }
+  }
   async function update(next: CartItem[]) {
     try {
       await change(next);
@@ -91,9 +105,11 @@ export default function Cart() {
               >
                 {line.image && (
                   <Link href={`/product/${line.slug}`} className="shrink-0">
-                    <img
+                    <Image
                       src={line.image}
                       alt={line.name}
+                      width={96}
+                      height={144}
                       className="h-36 w-24 rounded object-cover"
                     />
                   </Link>
@@ -140,15 +156,24 @@ export default function Cart() {
                       {line.error}
                     </p>
                   )}
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      void update(items.filter((_, n) => n !== index))
-                    }
-                    className="mt-3 text-xs text-pink-600 underline"
-                  >
-                    Remove
-                  </button>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void update(items.filter((_, n) => n !== index))
+                      }
+                      className="text-pink-600 underline"
+                    >
+                      Remove
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => void moveToWishlist(index)}
+                      className="font-semibold text-[#282c3f] underline"
+                    >
+                      Move to wishlist
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -213,6 +238,7 @@ export default function Cart() {
                 </>
               );
             })()}
+            <BagOffers subtotal={quote.subtotal} />
             <p className="text-xs leading-5 text-gray-500">
               Pay online or with cash on delivery at checkout. Items are
               reserved once you place the order.
@@ -222,7 +248,7 @@ export default function Cart() {
               onClick={(e) => {
                 if (!quote.valid || busy) e.preventDefault();
               }}
-              href={customer ? "/checkout" : "/account"}
+              href={customer ? "/checkout" : "/account?next=/checkout"}
               className={`block rounded bg-[#ff3f6c] p-4 text-center text-sm font-bold text-white ${!quote.valid || busy ? "opacity-50" : ""}`}
             >
               {customer ? "Continue to checkout" : "Sign in to checkout"}
@@ -245,7 +271,7 @@ export default function Cart() {
               onClick={(e) => {
                 if (!quote.valid || busy) e.preventDefault();
               }}
-              href={customer ? "/checkout" : "/account"}
+              href={customer ? "/checkout" : "/account?next=/checkout"}
               className={`rounded-md bg-[#ff3f6c] px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-white ${!quote.valid || busy ? "opacity-50" : ""}`}
             >
               {customer ? "Place order" : "Sign in"}

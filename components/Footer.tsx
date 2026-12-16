@@ -7,12 +7,15 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
+  Sparkles,
   Youtube,
 } from "lucide-react";
 import { getStorefront } from "@/lib/api";
 import { policyPages } from "@/lib/policies";
 import { sectionVisible } from "@/lib/store-types";
 import NewsletterForm from "./NewsletterForm";
+import FooterSection, { BackToTop } from "./FooterSection";
+import { trustIcons, trustItems } from "./TrustBar";
 
 function Pinterest({ size = 18 }: { size?: number }) {
   return (
@@ -28,9 +31,40 @@ function Pinterest({ size = 18 }: { size?: number }) {
   );
 }
 
-export default async function Footer() {
+const linkCls = "text-[13px] text-[#7a6573] transition hover:text-[#ff3f6c]";
+
+function LinkColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: [string, string][];
+}) {
+  return (
+    <FooterSection title={title}>
+      <ul className="grid gap-2.5">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            <Link className={linkCls} href={href}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </FooterSection>
+  );
+}
+
+// `services` shows the delivery / COD strip; the homepage turns it off when
+// its own trust strip is already on the page.
+export default async function Footer({
+  services = true,
+}: {
+  services?: boolean;
+}) {
   const store = await getStorefront();
   const { settings: s, categories } = store;
+  const live = categories.filter((c) => c.active !== false);
   const socials = [
     [s.instagramUrl, "Instagram", Instagram],
     [s.facebookUrl, "Facebook", Facebook],
@@ -44,12 +78,34 @@ export default async function Footer() {
       : []),
     ...(s.codEnabled ? ["Cash on delivery"] : []),
   ];
-  const heading =
-    "mb-4 text-[11px] font-bold uppercase tracking-[.2em] text-[#3d1f35]";
-  const link = "text-[13px] text-[#7a6573] transition hover:text-[#ff3f6c]";
+  const newsletter = sectionVisible(s, "newsletter");
+  const shopLinks: [string, string][] = [
+    ["/#catalog", "Shop all"],
+    ...live.map((c): [string, string] => [
+      `/?category=${c.slug}#catalog`,
+      c.label,
+    ]),
+    ["/?sort=new#catalog", "New arrivals"],
+  ];
+  const helpLinks: [string, string][] = [
+    ["/orders", "Track my order"],
+    ["/account", "Login"],
+    ["/account?mode=signup", "Create account"],
+    ["/cart", "My bag"],
+    ["/policies/contact-us", "Contact us"],
+  ];
+  const policyLinks = policyPages
+    .filter(([slug]) => slug !== "contact-us")
+    .map(([slug, label]): [string, string] => [`/policies/${slug}`, label]);
+  const types = live.flatMap((c) =>
+    c.subCategories.map((t) => ({
+      t,
+      href: `/?category=${c.slug}&type=${encodeURIComponent(t)}#catalog`,
+    })),
+  );
   return (
     <footer className="mt-10 text-[#3d1f35]">
-      {sectionVisible(s, "newsletter") && (
+      {newsletter && (
         <div className="shell">
           <div className="bg-workari relative -mb-16 overflow-hidden rounded-[32px] p-6 text-white shadow-[0_30px_60px_-30px_rgba(61,31,53,0.7)] sm:p-10 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-12 lg:p-12">
             <div
@@ -75,12 +131,43 @@ export default async function Footer() {
           </div>
         </div>
       )}
+
       <div
-        className={`border-t border-[#f3e4e8] bg-gradient-to-b from-[#fff8fa] to-[#fdf3ee] ${sectionVisible(s, "newsletter") ? "pt-28" : "pt-14"}`}
+        className={`border-t border-[#f3e4e8] bg-gradient-to-b from-[#fff8fa] to-[#fdf3ee] ${newsletter ? "pt-24" : "pt-10"}`}
       >
-        <div className="shell grid gap-10 pb-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
-          <div>
-            <Link href="/" className="flex items-center gap-3">
+        {services && (
+          <ul className="shell grid grid-cols-2 gap-3 pb-10 lg:grid-cols-4">
+            {trustItems(s).map(({ icon, title, text }) => {
+              const Icon = trustIcons[icon] || Sparkles;
+              return (
+                <li
+                  key={title}
+                  className="flex items-center gap-3 rounded-2xl border border-[#f3e4e8] bg-white/70 p-3 sm:p-4"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff0f3] text-[#e0315c]">
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-bold leading-tight">
+                      {title}
+                    </span>
+                    <span className="block text-[11px] leading-4 text-[#9a8592]">
+                      {text}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="shell grid border-t border-[#f0dde3] py-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr] lg:gap-10 lg:py-12">
+          <div className="pb-6 lg:pb-0">
+            <Link
+              href="/"
+              className="flex items-center gap-3"
+              aria-label={`${s.storeName} home`}
+            >
               <span className="font-display flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff3f6c] via-[#c93f74] to-[#3d1f35] text-[28px] font-semibold italic text-white">
                 {s.storeName.trim().charAt(0).toLowerCase()}
               </span>
@@ -99,8 +186,8 @@ export default async function Footer() {
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={label}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#f0d7df] bg-white text-[#3d1f35] transition hover:-translate-y-0.5 hover:border-[#ff3f6c] hover:text-[#ff3f6c]"
+                    aria-label={`${s.storeName} on ${label}`}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#f0d7df] bg-white transition hover:-translate-y-0.5 hover:border-[#ff3f6c] hover:text-[#ff3f6c]"
                   >
                     <Icon size={18} />
                   </a>
@@ -108,112 +195,98 @@ export default async function Footer() {
               </div>
             )}
           </div>
-          <div>
-            <h2 className={heading}>Shop</h2>
-            <ul className="grid gap-2.5">
-              <li>
-                <Link className={link} href="/#catalog">
-                  Shop all
-                </Link>
-              </li>
-              {categories.map((c) => (
-                <li key={c.id}>
-                  <Link className={link} href={`/?category=${c.slug}#catalog`}>
-                    {c.label}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link className={link} href="/?sort=new#catalog">
-                  New arrivals
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h2 className={heading}>Help</h2>
-            <ul className="grid gap-2.5">
-              <li>
-                <Link className={link} href="/orders">
-                  Track my order
-                </Link>
-              </li>
-              <li>
-                <Link className={link} href="/account">
-                  My account
-                </Link>
-              </li>
-              {policyPages.map(([slug, label]) => (
-                <li key={slug}>
-                  <Link className={link} href={`/policies/${slug}`}>
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className={heading}>Talk to us</h2>
-            <ul className="grid gap-3 text-[13px] text-[#7a6573]">
-              {s.contactEmail && (
-                <li>
-                  <a
-                    className="flex items-start gap-2 break-all hover:text-[#ff3f6c]"
-                    href={`mailto:${s.contactEmail}`}
-                  >
-                    <Mail
+          <LinkColumn title="Shop" links={shopLinks} />
+          <LinkColumn title="Help" links={helpLinks} />
+          <LinkColumn title="Policies" links={policyLinks} />
+          <FooterSection title="Talk to us">
+            <address className="not-italic">
+              <ul className="grid gap-3 text-[13px] text-[#7a6573]">
+                {s.contactEmail && (
+                  <li>
+                    <a
+                      className="flex items-start gap-2 break-all hover:text-[#ff3f6c]"
+                      href={`mailto:${s.contactEmail}`}
+                    >
+                      <Mail
+                        size={16}
+                        aria-hidden
+                        className="mt-0.5 shrink-0 text-[#e0315c]"
+                      />
+                      {s.contactEmail}
+                    </a>
+                  </li>
+                )}
+                {s.contactPhone && (
+                  <li>
+                    <a
+                      className="flex items-start gap-2 hover:text-[#ff3f6c]"
+                      href={`tel:${s.contactPhone.replace(/\s/g, "")}`}
+                    >
+                      <Phone
+                        size={16}
+                        aria-hidden
+                        className="mt-0.5 shrink-0 text-[#e0315c]"
+                      />
+                      {s.contactPhone}
+                    </a>
+                  </li>
+                )}
+                {s.businessAddress && (
+                  <li className="flex items-start gap-2">
+                    <MapPin
                       size={16}
+                      aria-hidden
                       className="mt-0.5 shrink-0 text-[#e0315c]"
                     />
-                    {s.contactEmail}
-                  </a>
-                </li>
+                    {s.businessAddress}
+                  </li>
+                )}
+              </ul>
+              {whatsapp && (
+                <a
+                  href={`https://wa.me/${whatsapp}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-2.5 text-xs font-bold text-white shadow-[0_10px_20px_-10px_#25d366] transition hover:-translate-y-0.5"
+                >
+                  <MessageCircle size={16} aria-hidden /> Chat on WhatsApp
+                </a>
               )}
-              {s.contactPhone && (
-                <li>
-                  <a
-                    className="flex items-start gap-2 hover:text-[#ff3f6c]"
-                    href={`tel:${s.contactPhone.replace(/\s/g, "")}`}
-                  >
-                    <Phone
-                      size={16}
-                      className="mt-0.5 shrink-0 text-[#e0315c]"
-                    />
-                    {s.contactPhone}
-                  </a>
-                </li>
-              )}
-              {s.businessAddress && (
-                <li className="flex items-start gap-2">
-                  <MapPin
-                    size={16}
-                    className="mt-0.5 shrink-0 text-[#e0315c]"
-                  />
-                  {s.businessAddress}
-                </li>
-              )}
-            </ul>
-            {whatsapp && (
-              <a
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-2.5 text-xs font-bold text-white shadow-[0_10px_20px_-10px_#25d366] transition hover:-translate-y-0.5"
-              >
-                <MessageCircle size={16} /> Chat on WhatsApp
-              </a>
-            )}
-          </div>
+            </address>
+          </FooterSection>
         </div>
+
+        {types.length > 0 && (
+          <nav
+            aria-label="Popular categories"
+            className="shell border-t border-[#f0dde3] py-6"
+          >
+            <p className="text-[11px] leading-6 text-[#9a8592]">
+              <span className="mr-2 font-bold uppercase tracking-[.16em] text-[#3d1f35]">
+                Popular categories
+              </span>
+              {types.map(({ t, href }, i) => (
+                <span key={href}>
+                  {i > 0 && <span aria-hidden="true"> · </span>}
+                  <Link href={href} className="hover:text-[#ff3f6c]">
+                    Women&apos;s {t}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          </nav>
+        )}
+
         <div className="border-t border-[#f0dde3]">
           <div className="shell flex flex-col gap-4 pb-24 pt-6 text-[11px] text-[#9a8592] md:flex-row md:items-center md:justify-between xl:pb-6">
+            <BackToTop />
             <p>
               © {new Date().getFullYear()} {s.legalName || s.storeName}. All
-              rights reserved.
+              rights reserved. Made in India.
             </p>
             {payments.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <ShieldCheck size={14} className="text-[#03a685]" />
+                <ShieldCheck size={14} aria-hidden className="text-[#03a685]" />
                 <span className="mr-1">Secure payments</span>
                 {payments.map((p) => (
                   <span

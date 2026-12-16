@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -143,9 +144,11 @@ export default function StoreNavigation({ store }: { store: Storefront }) {
                 ))}
               </div>
               {active.image && (
-                <img
+                <Image
                   src={active.image}
                   alt={active.label}
+                  width={320}
+                  height={352}
                   className="h-44 w-full rounded-lg object-cover object-top"
                 />
               )}

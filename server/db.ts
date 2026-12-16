@@ -45,10 +45,14 @@ function serialize(row: Row): Product {
 export async function readProducts(
   db: Database,
   admin = false,
+  ids?: string[],
 ): Promise<Product[]> {
   const products = (
     await db.product.findMany({
-      where: admin ? {} : { published: true, categoryRecord: { active: true } },
+      where: {
+        ...(admin ? {} : { published: true, categoryRecord: { active: true } }),
+        ...(ids ? { id: { in: ids } } : {}),
+      },
       include,
       orderBy: { createdAt: "desc" },
     })

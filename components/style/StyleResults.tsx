@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { RefreshCw, ArrowUpRight } from "lucide-react";
 import { money, type Product } from "@/lib/types";
@@ -86,10 +87,11 @@ export default function StyleResults({
                   </div>
                   <div className="grid grid-cols-[105px_1fr] gap-4 border-t p-4">
                     <Link href={`/product/${p.slug}`}>
-                      <img
+                      <Image
                         src={p.image}
                         alt={p.name}
-                        loading="lazy"
+                        width={240}
+                        height={288}
                         className="h-36 w-full rounded-lg object-cover object-top"
                       />
                     </Link>

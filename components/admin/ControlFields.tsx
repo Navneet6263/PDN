@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { compressImage } from "@/lib/compress-image";
 import { request } from "./api";
 export type Field = {
   key: string;
@@ -36,9 +37,18 @@ export function ImageControl({
   return (
     <div className="space-y-2">
       {value && (
-        <img src={value} alt="Image preview" className="h-28 w-full rounded-lg object-cover" />
+        <img
+          src={value}
+          alt="Image preview"
+          className="h-28 w-full rounded-lg object-cover"
+        />
       )}
-      <input id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input
+        id={id}
+        className="field"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
       <input
         aria-label="Upload image"
         type="file"
@@ -48,17 +58,15 @@ export function ImageControl({
           const file = e.target.files?.[0];
           if (!file) return;
           setError("");
-          if (file.size > 5 * 1024 * 1024) {
-            setError("Maximum image size is 5 MB.");
-            return;
-          }
+          e.target.value = "";
           setBusy(true);
           onBusy?.(true);
           try {
+            const blob = await compressImage(file);
             const result = await request<{ url: string }>("/admin/uploads", {
               method: "POST",
-              headers: { "Content-Type": file.type },
-              body: file,
+              headers: { "Content-Type": blob.type },
+              body: blob,
             });
             onChange(result.url);
           } catch (err) {
@@ -81,7 +89,9 @@ export function ImageControl({
 function localDate(value: unknown) {
   if (!value) return "";
   const date = new Date(String(value));
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
 }
 export default function ControlFields({
   fields,
@@ -102,7 +112,11 @@ export default function ControlFields({
         return (
           <div
             key={f.key}
-            className={["textarea", "image"].includes(f.type || "") ? "md:col-span-2" : ""}
+            className={
+              ["textarea", "image"].includes(f.type || "")
+                ? "md:col-span-2"
+                : ""
+            }
           >
             <label className="label" htmlFor={`control-${f.key}`}>
               {f.label}
@@ -179,7 +193,9 @@ export default function ControlFields({
                 }
               />
             )}
-            {f.hint && <p className="mt-2 text-xs leading-5 text-muted">{f.hint}</p>}
+            {f.hint && (
+              <p className="mt-2 text-xs leading-5 text-muted">{f.hint}</p>
+            )}
           </div>
         );
       })}

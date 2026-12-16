@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { StoreSettings, TrustItem } from "@/lib/store-types";
 
-const icons: Record<TrustItem["icon"], LucideIcon> = {
+export const trustIcons: Record<TrustItem["icon"], LucideIcon> = {
   truck: Truck,
   cod: Banknote,
   secure: ShieldCheck,
@@ -67,7 +67,7 @@ export default function TrustBar({ settings }: { settings: StoreSettings }) {
         className={`grid grid-cols-2 gap-2 rounded-3xl border border-[#f3e4e8] bg-gradient-to-r from-[#fff7f9] via-white to-[#fbf5ee] p-2 sm:gap-3 ${items.length >= 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}
       >
         {items.map(({ icon, title, text }) => {
-          const Icon = icons[icon] || Sparkles;
+          const Icon = trustIcons[icon] || Sparkles;
           return (
             <li
               key={title}

@@ -89,6 +89,8 @@ export type CouponRule = {
   minOrder: number;
   maxDiscount: number;
 };
+// A coupon advertised in "Available offers".
+export type Offer = CouponRule & { endsAt: string | null };
 // Discount for a coupon on already-computed totals. "fixed_total" makes the
 // whole order cost exactly `value` (useful for live gateway tests).
 export function couponDiscount(

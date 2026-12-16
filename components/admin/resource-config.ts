@@ -46,8 +46,8 @@ export const resources: Record<string, ResourceConfig> = {
     path: "coupons",
     title: "Coupons",
     description:
-      "Discount codes customers type at checkout. Percent and flat discounts apply to items; a fixed order total makes the whole order cost that amount (use it only for payment tests and switch it off afterwards). Limits of 0 mean no limit. Cancelled orders give their use back.",
-    columns: ["code", "type", "value", "used", "maxUses", "active"],
+      "Discount codes customers type at checkout. Percent and flat discounts apply to items; a fixed order total makes the whole order cost that amount (use it only for payment tests and switch it off afterwards). Limits of 0 mean no limit. Cancelled orders give their use back. Tick Show to shoppers to list a code under Available offers.",
+    columns: ["code", "type", "value", "used", "maxUses", "listed", "active"],
     remove: true,
     blank: {
       code: "",
@@ -60,6 +60,7 @@ export const resources: Record<string, ResourceConfig> = {
       perCustomer: 1,
       allowedEmails: [],
       active: true,
+      listed: false,
       startsAt: null,
       endsAt: null,
     },
@@ -103,6 +104,12 @@ export const resources: Record<string, ResourceConfig> = {
       { key: "startsAt", label: "Starts (optional)", type: "datetime" },
       { key: "endsAt", label: "Ends (optional)", type: "datetime" },
       { key: "active", label: "Coupon active", type: "checkbox" },
+      {
+        key: "listed",
+        label: "Show to shoppers in Available offers (bag and payment pages)",
+        type: "checkbox",
+        hint: "Leave off for staff or test codes. Codes limited to certain emails and fixed-total codes are never shown.",
+      },
     ],
   },
   Banners: {

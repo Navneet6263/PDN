@@ -13,7 +13,8 @@ import { uploadImage } from "./uploads";
 import type { ServerConfig } from "./config";
 import { publicStoreRoutes, storeAdminRoutes } from "./store-routes";
 import { teamRoutes } from "./team-routes";
-import { couponAdminRoutes } from "./coupons";
+import { couponAdminRoutes, offerRoutes } from "./coupons";
+import { wishlistRoutes } from "./wishlist-routes";
 import { newsletterAdminRoutes, newsletterRoutes } from "./newsletter-routes";
 import { supportRoutes } from "./support-routes";
 import { salesRoutes } from "./sales-routes";
@@ -70,13 +71,19 @@ export function createApp(db: Database, config: ServerConfig) {
     await db.$queryRaw`SELECT 1`;
     res.json({ ok: true });
   });
-  app.get("/api/products", async (_req, res) =>
-    res.json(await readProducts(db)),
-  );
+  // `?ids=a,b,c` returns just those products (wishlist, recently viewed).
+  app.get("/api/products", async (req, res) => {
+    const ids =
+      typeof req.query.ids === "string"
+        ? [...new Set(req.query.ids.split(",").filter(Boolean))].slice(0, 100)
+        : undefined;
+    res.json(await readProducts(db, false, ids));
+  });
   const customer = customerAuth(db, config);
   app.use("/api/customer", customer.router);
   app.use("/api/customer", customer.required, cartRoutes(db, online));
   app.use("/api/customer", customer.required, customerOrderRoutes(db, online));
+  app.use("/api/customer", customer.required, wishlistRoutes(db));
   app.use(
     "/api",
     reviewRoutes(db, { ...config, uploadDir }, customer.required),
@@ -108,6 +115,7 @@ export function createApp(db: Database, config: ServerConfig) {
   app.use("/api/admin", auth.required);
   app.use("/api", publicStoreRoutes(db, Boolean(online)));
   app.use("/api", newsletterRoutes(db));
+  app.use("/api", offerRoutes(db));
   app.use("/api/admin", (req, res, next) => {
     const role = res.locals.actor.role;
     // Everyone on the team can look up orders and leave notes; inventory also

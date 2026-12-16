@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Package } from "lucide-react";
@@ -55,10 +56,12 @@ export default function OrderList() {
             >
               <div className="flex -space-x-4">
                 {o.items.slice(0, 3).map((i) => (
-                  <img
+                  <Image
                     key={i.id}
                     src={i.image}
                     alt=""
+                    width={48}
+                    height={64}
                     className="h-16 w-12 rounded border-2 border-white object-cover"
                   />
                 ))}

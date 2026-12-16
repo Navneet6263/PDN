@@ -1,8 +1,10 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { request } from "@/lib/shopping";
 import { useShopping } from "./ShoppingProvider";
+import { compressImage, MAX_PHOTO_INPUT } from "@/lib/compress-image";
 type Review = {
   id: string;
   rating: number;
@@ -38,30 +40,37 @@ export default function ProductReviews({ productId }: { productId: string }) {
           {data?.reviews.map((r) => (
             <article key={r.id} className="rounded-xl border p-5">
               <p className="text-sm font-bold">
-                <span className="mr-3 rounded bg-green-700 px-2 py-1 text-white">{r.rating} ★</span>
+                <span className="mr-3 rounded bg-green-700 px-2 py-1 text-white">
+                  {r.rating} ★
+                </span>
                 {r.customer.name}
               </p>
-              <p className="my-4 whitespace-pre-line break-words text-sm leading-6">{r.text}</p>
+              <p className="my-4 whitespace-pre-line break-words text-sm leading-6">
+                {r.text}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {r.photos.map((url) => (
                   <a key={url} href={url} target="_blank" rel="noreferrer">
-                    <img
+                    <Image
                       src={url}
                       alt={`Photo shared by ${r.customer.name}`}
-                      loading="lazy"
+                      width={96}
+                      height={112}
                       className="h-28 w-24 rounded object-cover"
                     />
                   </a>
                 ))}
               </div>
               <p className="mt-3 text-xs text-gray-500">
-                {new Date(r.createdAt).toLocaleDateString("en-IN")} · Customer review
+                {new Date(r.createdAt).toLocaleDateString("en-IN")} · Customer
+                review
               </p>
             </article>
           ))}
           {data && !data.count && (
             <p className="rounded-xl bg-pink-50 p-7 text-sm">
-              Tried this style? Share the fit, fabric and a photo to help the next shopper.
+              Tried this style? Share the fit, fabric and a photo to help the
+              next shopper.
             </p>
           )}
         </div>
@@ -78,10 +87,11 @@ export default function ProductReviews({ productId }: { productId: string }) {
               try {
                 const photos: string[] = [];
                 for (const file of files) {
+                  const photo = await compressImage(file, 1600);
                   const response = await fetch("/api/reviews/photos", {
                     method: "POST",
-                    headers: { "Content-Type": file.type },
-                    body: file,
+                    headers: { "Content-Type": photo.type },
+                    body: photo,
                   });
                   const result = await response.json();
                   if (!response.ok) throw new Error(result.error);
@@ -148,11 +158,15 @@ export default function ProductReviews({ productId }: { productId: string }) {
                     chosen.length > 3 ||
                     chosen.some(
                       (f) =>
-                        f.size > 5 * 1024 * 1024 ||
-                        !["image/jpeg", "image/png", "image/webp"].includes(f.type),
+                        f.size > MAX_PHOTO_INPUT ||
+                        !["image/jpeg", "image/png", "image/webp"].includes(
+                          f.type,
+                        ),
                     )
                   ) {
-                    setError("Choose up to 3 JPEG, PNG or WebP photos, each under 5 MB.");
+                    setError(
+                      "Choose up to 3 JPEG, PNG or WebP photos, each under 25 MB.",
+                    );
                     e.target.value = "";
                     setFiles([]);
                   } else {
@@ -163,8 +177,8 @@ export default function ProductReviews({ productId }: { productId: string }) {
               />
             </label>
             <p className="text-xs text-gray-500">
-              Your name and review photos will be public. One review per product; submitting again
-              replaces it.
+              Your name and review photos will be public. One review per
+              product; submitting again replaces it.
             </p>
             <button
               disabled={busy}
@@ -176,8 +190,13 @@ export default function ProductReviews({ productId }: { productId: string }) {
         ) : (
           <div className="rounded-xl bg-pink-50 p-6">
             <h3 className="font-bold">Your opinion helps</h3>
-            <p className="my-3 text-sm">Sign in to share your rating and photos.</p>
-            <Link href="/account" className="text-sm font-bold text-pink-600 underline">
+            <p className="my-3 text-sm">
+              Sign in to share your rating and photos.
+            </p>
+            <Link
+              href="/account"
+              className="text-sm font-bold text-pink-600 underline"
+            >
               Sign in to write a review
             </Link>
           </div>

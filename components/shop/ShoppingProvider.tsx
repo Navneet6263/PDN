@@ -8,6 +8,7 @@ import {
   type Customer,
 } from "@/lib/shopping";
 import BagFlight, { BAG_ADDED, type BagAdded } from "./BagFlight";
+import WishlistProvider from "./WishlistProvider";
 const storageKey = "terra-guest-bag-v1";
 type Guest = { token: string; items: CartItem[] };
 type State = {
@@ -118,7 +119,7 @@ export default function ShoppingProvider({
         logout,
       }}
     >
-      {children}
+      <WishlistProvider>{children}</WishlistProvider>
       <BagFlight />
     </Context.Provider>
   );

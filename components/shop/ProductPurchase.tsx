@@ -1,9 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ShoppingBag, Zap } from "lucide-react";
 import { money, type Product } from "@/lib/types";
+import { fitSummary, sizeChartFor } from "@/lib/size-guide";
+import { itemKey } from "@/lib/shopping";
+import { recordView } from "@/lib/recently-viewed";
 import { useShopping } from "./ShoppingProvider";
+import SizeGuide from "./SizeGuide";
+import WishlistButton from "./WishlistButton";
 // Start the add-to-bag flight from the product photo when it is on screen,
 // otherwise from the button the shopper just pressed.
 function flightStart() {
@@ -18,21 +24,47 @@ function flightStart() {
   );
 }
 export default function ProductPurchase({ product: p }: { product: Product }) {
-  const { add, ready, busy, error } = useShopping();
+  const { add, items, customer, ready, busy, error } = useShopping();
+  const router = useRouter();
+  const [buying, setBuying] = useState(false);
+  useEffect(() => recordView(p.id), [p.id]);
   const [size, setSize] = useState(
     p.sizes.length === 1 ? p.sizes[0] : p.sizes.length ? "" : "One size",
   );
   const [color, setColor] = useState(p.colors[0] || ""),
     [note, setNote] = useState(""),
     [added, setAdded] = useState(false);
-  async function addToBag() {
-    if (!size) {
-      setNote("Please select your size first.");
-      document
-        .getElementById("purchase")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+  const chart = sizeChartFor(p.sizes);
+  const fit = chart?.find((r) => r.size === size);
+  const chooseSize = (s: string) => {
+    setSize(s);
+    setNote("");
+    setAdded(false);
+  };
+  function needSize() {
+    if (size) return false;
+    setNote("Please select your size first.");
+    document
+      .getElementById("purchase")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return true;
+  }
+  // Buy now: put this piece in the bag (once) and go straight to checkout,
+  // through sign-in for guests (their bag is kept).
+  async function buyNow() {
+    if (needSize()) return;
+    const line = { productId: p.id, size, color, quantity: 1 };
+    setBuying(true);
+    try {
+      if (!items.some((i) => itemKey(i) === itemKey(line))) await add(line);
+      router.push(customer ? "/checkout" : "/account?next=/checkout");
+    } catch (e) {
+      setNote((e as Error).message);
+      setBuying(false);
     }
+  }
+  async function addToBag() {
+    if (needSize()) return;
     try {
       await add(
         { productId: p.id, size, color, quantity: 1 },
@@ -62,16 +94,31 @@ export default function ProductPurchase({ product: p }: { product: Product }) {
               type="button"
               key={s}
               aria-pressed={s === size}
-              onClick={() => {
-                setSize(s);
-                setNote("");
-                setAdded(false);
-              }}
-              className={`min-h-12 min-w-12 rounded-xl border px-4 text-sm transition-colors ${s === size ? "border-[#535e71] bg-[#f0f2f6] font-semibold text-[#354054]" : "border-[#e3e6ec] bg-white text-[#6b7281] hover:bg-[#f8f9fb]"}`}
+              onClick={() => chooseSize(s)}
+              className={`min-h-12 min-w-12 rounded-xl border px-4 text-sm transition-all active:scale-95 ${s === size ? "border-[#282c3f] bg-[#282c3f] font-semibold text-white shadow-sm" : "border-[#e3e6ec] bg-white text-[#4b5262] hover:border-[#282c3f]"}`}
             >
               {s}
             </button>
           ))}
+        </div>
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <p
+            aria-live="polite"
+            className="min-h-4 text-xs leading-5 text-[#6b7281]"
+          >
+            {fit
+              ? `Size ${fit.size}: ${fitSummary(fit)}`
+              : chart
+                ? "Not sure? Open the size guide for body measurements."
+                : p.sizes[0] === "Free Size"
+                  ? "Free size: one size fits most."
+                  : ""}
+          </p>
+          {chart && (
+            <div className="-mr-2 -mt-1 shrink-0">
+              <SizeGuide rows={chart} selected={size} onSelect={chooseSize} />
+            </div>
+          )}
         </div>
       </fieldset>
       {p.colors.length > 0 && (
@@ -97,51 +144,87 @@ export default function ProductPurchase({ product: p }: { product: Product }) {
           </div>
         </fieldset>
       )}
-      {added ? (
-        <Link
-          href="/cart"
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#282c3f] px-6 py-4 text-sm font-bold text-white"
-        >
-          <ShoppingBag size={16} /> Go to bag →
-        </Link>
-      ) : (
-        <button
-          disabled={!ready || busy || !p.stock}
-          onClick={() => void addToBag()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#ff3f6c] px-6 py-4 text-sm font-bold text-white transition active:scale-[.98] disabled:opacity-50"
-        >
-          <ShoppingBag size={16} />
-          {!p.stock ? "Out of stock" : busy ? "Adding..." : "Add to bag"}
-        </button>
-      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {added ? (
+          <Link
+            href="/cart"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#282c3f] px-6 py-4 text-sm font-bold text-white"
+          >
+            <ShoppingBag size={16} /> Go to bag →
+          </Link>
+        ) : (
+          <button
+            disabled={!ready || busy || buying || !p.stock}
+            onClick={() => void addToBag()}
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#ff3f6c] px-6 py-4 text-sm font-bold text-white transition active:scale-[.98] disabled:opacity-50"
+          >
+            <ShoppingBag size={16} />
+            {!p.stock ? "Out of stock" : busy ? "Adding..." : "Add to bag"}
+          </button>
+        )}
+        {p.stock > 0 && (
+          <button
+            disabled={!ready || busy || buying}
+            onClick={() => void buyNow()}
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#282c3f] px-6 py-4 text-sm font-bold text-white transition active:scale-[.98] disabled:opacity-50"
+          >
+            <Zap size={16} aria-hidden />
+            {buying ? "Opening checkout..." : "Buy now"}
+          </button>
+        )}
+        <WishlistButton
+          productId={p.id}
+          name={p.name}
+          variant="full"
+          className="sm:col-span-2"
+        />
+      </div>
       {(note || error) && (
         <p role="status" className="text-sm">
           {note || error}
         </p>
       )}
       {/* Mobile: price and the bag button stay in thumb reach while scrolling. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white px-4 py-3 shadow-[0_-4px_16px_#0000000f] lg:hidden">
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold leading-tight">{money(p.price)}</p>
-          <p className="truncate text-[11px] text-gray-500">
-            {size ? `Size ${size}` : "Select a size"}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t bg-white px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_#0000000f] lg:hidden">
+        <div className="min-w-0 shrink-0 pr-1">
+          <p className="text-base font-bold leading-tight">{money(p.price)}</p>
+          <p className="max-w-16 truncate text-[11px] text-gray-500">
+            {size ? `Size ${size}` : "Pick size"}
           </p>
         </div>
+        <WishlistButton
+          productId={p.id}
+          name={p.name}
+          className="!h-12 !w-12 shrink-0 border border-[#e3e6ec]"
+        />
         {added ? (
           <Link
             href="/cart"
-            className="flex items-center gap-2 rounded-md bg-[#ff3f6c] px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-white"
+            className="flex min-h-12 flex-1 items-center justify-center rounded-md bg-[#282c3f] px-2 text-xs font-bold uppercase tracking-wide text-white"
           >
             Go to bag →
           </Link>
         ) : (
           <button
-            disabled={!ready || busy || !p.stock}
+            disabled={!ready || busy || buying || !p.stock}
             onClick={() => void addToBag()}
-            className="flex items-center gap-2 rounded-md bg-[#ff3f6c] px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-white disabled:opacity-50"
+            className="flex min-h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-[#ff3f6c] px-2 text-xs font-bold uppercase tracking-wide text-white disabled:opacity-50"
           >
-            <ShoppingBag size={16} />
+            <ShoppingBag
+              size={15}
+              aria-hidden
+              className="hidden min-[400px]:block"
+            />
             {!p.stock ? "Sold out" : busy ? "Adding..." : "Add to bag"}
+          </button>
+        )}
+        {p.stock > 0 && (
+          <button
+            disabled={!ready || busy || buying}
+            onClick={() => void buyNow()}
+            className="min-h-12 flex-1 whitespace-nowrap rounded-md bg-[#282c3f] px-2 text-xs font-bold uppercase tracking-wide text-white disabled:opacity-50"
+          >
+            {buying ? "..." : "Buy now"}
           </button>
         )}
       </div>

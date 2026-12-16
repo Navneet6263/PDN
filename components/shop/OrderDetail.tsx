@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Circle, ExternalLink, PartyPopper } from "lucide-react";
@@ -17,86 +18,16 @@ import { useShopping } from "./ShoppingProvider";
 import { usePayment } from "./Payment";
 import PriceBreakup from "./PriceBreakup";
 import OrderStatusBadge from "./OrderStatusBadge";
+import PendingPayment, { lastAttemptFailed, pressable } from "./PendingPayment";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
   });
-
-const lastAttemptFailed = (o: Order) => o.payments?.at(-1)?.status === "failed";
-
-function PendingPayment({
-  order,
-  busy,
-  onRetry,
-  onCod,
-}: {
-  order: Order;
-  busy: boolean;
-  onRetry: () => void;
-  onCod: () => void;
-}) {
-  const deadline = new Date(order.placedAt).getTime() + 30 * 60000;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const left = Math.max(0, deadline - now);
-  const mm = String(Math.floor(left / 60000)).padStart(2, "0");
-  const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
-  const failed = lastAttemptFailed(order);
-  const reason = order.payments?.at(-1)?.failureReason;
-  return (
-    <div
-      className={`rounded-2xl border p-5 ${failed ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-lg font-bold">
-            {failed ? "Payment failed" : "Waiting for payment confirmation"}
-          </p>
-          <p className="mt-1 text-sm">
-            {failed
-              ? `${reason ? `${reason}. ` : ""}No money was taken for this attempt. Your items are still reserved.`
-              : "If you have paid, this page updates as soon as the bank confirms. Otherwise, complete the payment below."}
-          </p>
-        </div>
-        {left > 0 && (
-          <p className="shrink-0 rounded-lg bg-white/70 px-3 py-2 text-center text-xs">
-            Items held for
-            <span className="block font-mono text-xl font-bold">
-              {mm}:{ss}
-            </span>
-          </p>
-        )}
-      </div>
-      {left > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            disabled={busy}
-            onClick={onRetry}
-            className="rounded-md bg-[#ff3f6c] px-6 py-3 text-sm font-bold text-white"
-          >
-            {failed ? "Retry payment" : "Pay"} {money(order.total)}
-          </button>
-          <button
-            disabled={busy}
-            onClick={onCod}
-            className="rounded-md border border-current bg-white px-5 py-3 text-sm font-bold"
-          >
-            Pay on delivery instead
-          </button>
-        </div>
-      ) : (
-        <p className="mt-3 text-sm font-semibold">
-          Time is up. This order will be cancelled and the items released.
-        </p>
-      )}
-    </div>
-  );
-}
+const orderPath = (number: string, action = "") =>
+  `/customer/orders/${encodeURIComponent(number)}${action}`;
+const card = "rounded-2xl border border-[#e9ebef] bg-white p-5";
 
 export default function OrderDetail({ number }: { number: string }) {
   const { customer, ready } = useShopping();
@@ -110,7 +41,7 @@ export default function OrderDetail({ number }: { number: string }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   useEffect(() => {
     if (customer)
-      request<Order>(`/customer/orders/${encodeURIComponent(number)}`)
+      request<Order>(orderPath(number))
         .then(setOrder)
         .catch((e) => setError(e.message));
   }, [customer, number]);
@@ -123,18 +54,18 @@ export default function OrderDetail({ number }: { number: string }) {
     let tries = 0;
     const timer = setInterval(() => {
       if (++tries > 20) return clearInterval(timer);
-      request<Order>(`/customer/orders/${encodeURIComponent(number)}`)
+      request<Order>(orderPath(number))
         .then(setOrder)
         .catch(() => undefined);
     }, 5000);
     return () => clearInterval(timer);
   }, [waiting, number]);
 
-  if (!ready) return <p>Loading your order...</p>;
+  if (!ready) return <p role="status">Loading your order...</p>;
   if (!customer)
     return (
       <p>
-        <Link href="/account" className="underline">
+        <Link href="/account" className="underline hover:text-[#ff3f6c]">
           Sign in
         </Link>{" "}
         to see this order.
@@ -142,7 +73,7 @@ export default function OrderDetail({ number }: { number: string }) {
     );
   if (!order)
     return (
-      <p role={error ? "alert" : undefined}>
+      <p role={error ? "alert" : "status"}>
         {error || "Loading your order..."}
       </p>
     );
@@ -151,14 +82,7 @@ export default function OrderDetail({ number }: { number: string }) {
     setBusy(true);
     setError("");
     try {
-      const next = await fn();
-      if (next) setOrder(next);
-      else
-        setOrder(
-          await request<Order>(
-            `/customer/orders/${encodeURIComponent(number)}`,
-          ),
-        );
+      setOrder((await fn()) ?? (await request<Order>(orderPath(number))));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -175,8 +99,11 @@ export default function OrderDetail({ number }: { number: string }) {
     <div className="space-y-6">
       {dialog}
       {placed && order.status !== "pending_payment" && !stopped && (
-        <div className="flex items-center gap-4 rounded-2xl bg-[#e9f7f3] p-5 text-[#036b56]">
-          <PartyPopper size={32} />
+        <div
+          role="status"
+          className="flex items-center gap-4 rounded-2xl bg-[#e9f7f3] p-5 text-[#036b56]"
+        >
+          <PartyPopper size={32} aria-hidden className="shrink-0" />
           <div>
             <p className="text-lg font-bold">Order placed, thank you!</p>
             <p className="text-sm">
@@ -201,19 +128,14 @@ export default function OrderDetail({ number }: { number: string }) {
           onRetry={() =>
             void act(async () => {
               const { checkout } = await request<{ checkout: PaymentCheckout }>(
-                `/customer/orders/${encodeURIComponent(order.number)}/pay`,
+                orderPath(order.number, "/pay"),
                 {},
               );
               return pay(order.number, checkout, order.total);
             })
           }
           onCod={() =>
-            void act(() =>
-              request<Order>(
-                `/customer/orders/${encodeURIComponent(order.number)}/cod`,
-                {},
-              ),
-            )
+            void act(() => request<Order>(orderPath(order.number, "/cod"), {}))
           }
         />
       )}
@@ -222,12 +144,12 @@ export default function OrderDetail({ number }: { number: string }) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-gray-500">
             Order {order.number}
           </p>
-          <h1 className="mt-2 text-3xl font-bold">
+          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
             {statusLabels[order.status]}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
@@ -235,34 +157,33 @@ export default function OrderDetail({ number }: { number: string }) {
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
-      </div>
+      </header>
 
       {!stopped ? (
         <ol
-          className="grid grid-cols-5 gap-1 rounded-2xl border border-[#e9ebef] bg-white p-5"
           aria-label="Delivery progress"
+          className={`grid grid-cols-5 gap-1 ${card}`}
         >
           {progressSteps.map((s, n) => {
             const done = stepIndex >= n;
+            const Icon = done ? CheckCircle2 : Circle;
             return (
-              <li key={s} className="text-center text-[11px] sm:text-xs">
+              <li
+                key={s}
+                aria-current={stepIndex === n ? "step" : undefined}
+                className="text-center text-[11px] sm:text-xs"
+              >
                 <div className="relative mb-2 flex justify-center">
                   {n > 0 && (
                     <span
-                      className={`absolute right-1/2 top-1/2 h-0.5 w-full -translate-y-1/2 ${stepIndex >= n ? "bg-[#03a685]" : "bg-gray-200"}`}
+                      className={`absolute right-1/2 top-1/2 h-0.5 w-full -translate-y-1/2 transition-colors ${done ? "bg-[#03a685]" : "bg-gray-200"}`}
                     />
                   )}
-                  {done ? (
-                    <CheckCircle2
-                      size={22}
-                      className="relative bg-white text-[#03a685]"
-                    />
-                  ) : (
-                    <Circle
-                      size={22}
-                      className="relative bg-white text-gray-300"
-                    />
-                  )}
+                  <Icon
+                    size={22}
+                    aria-hidden
+                    className={`relative bg-white ${done ? "text-[#03a685]" : "text-gray-300"}`}
+                  />
                 </div>
                 <span className={done ? "font-bold" : "text-gray-500"}>
                   {statusLabels[s]}
@@ -290,45 +211,49 @@ export default function OrderDetail({ number }: { number: string }) {
               href={order.trackingUrl}
               target="_blank"
               rel="noreferrer"
-              className="ml-2 inline-flex items-center gap-1 text-[#ff3f6c] underline"
+              className="ml-2 inline-flex items-center gap-1 text-[#ff3f6c] underline hover:text-[#e93761]"
             >
-              Track <ExternalLink size={13} />
+              Track <ExternalLink size={13} aria-hidden />
             </a>
           )}
         </p>
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="space-y-3 rounded-2xl border border-[#e9ebef] bg-white p-5">
+        <section className={`space-y-3 ${card}`}>
           <h2 className="font-bold">Items</h2>
-          {order.items.map((i) => (
-            <div key={i.id} className="flex gap-4 border-b pb-3 last:border-0">
-              {i.image && (
-                <img
-                  src={i.image}
-                  alt=""
-                  className="h-24 w-[72px] rounded object-cover"
-                />
-              )}
-              <div className="text-sm">
-                {i.productId && i.slug ? (
-                  <Link
-                    href={`/product/${i.slug}`}
-                    className="font-bold hover:underline"
-                  >
-                    {i.name}
-                  </Link>
-                ) : (
-                  <p className="font-bold">{i.name}</p>
+          <ul className="space-y-3">
+            {order.items.map((i) => (
+              <li key={i.id} className="flex gap-4 border-b pb-3 last:border-0">
+                {i.image && (
+                  <Image
+                    src={i.image}
+                    alt=""
+                    width={72}
+                    height={96}
+                    className="h-24 w-[72px] shrink-0 rounded object-cover"
+                  />
                 )}
-                <p className="my-1 text-xs text-gray-500">
-                  Size {i.size}
-                  {i.color ? ` · ${i.color}` : ""} · Qty {i.quantity}
-                </p>
-                <p className="font-bold">{money(i.unitPrice * i.quantity)}</p>
-              </div>
-            </div>
-          ))}
+                <div className="min-w-0 text-sm">
+                  {i.productId && i.slug ? (
+                    <Link
+                      href={`/product/${i.slug}`}
+                      className="font-bold hover:text-[#ff3f6c] hover:underline"
+                    >
+                      {i.name}
+                    </Link>
+                  ) : (
+                    <p className="font-bold">{i.name}</p>
+                  )}
+                  <p className="my-1 text-xs text-gray-500">
+                    Size {i.size}
+                    {i.color ? ` · ${i.color}` : ""} · Qty {i.quantity}
+                  </p>
+                  <p className="font-bold">{money(i.unitPrice * i.quantity)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
           {order.events && order.events.length > 0 && (
             <div className="pt-3">
               <h2 className="mb-3 font-bold">Updates</h2>
@@ -343,8 +268,8 @@ export default function OrderDetail({ number }: { number: string }) {
             </div>
           )}
         </section>
-        <aside className="space-y-5 rounded-2xl border border-[#e9ebef] bg-white p-5">
-          <div className="text-sm leading-6">
+        <aside className={`space-y-5 lg:sticky lg:top-24 ${card}`}>
+          <address className="text-sm not-italic leading-6">
             <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500">
               Delivering to
             </h2>
@@ -354,7 +279,7 @@ export default function OrderDetail({ number }: { number: string }) {
               {order.address.city}, {order.address.state} – {order.address.pin}
             </p>
             <p>Mobile: {order.address.phone}</p>
-          </div>
+          </address>
           <PriceBreakup
             discount={order.discount}
             couponCode={order.couponCode}
@@ -374,28 +299,30 @@ export default function OrderDetail({ number }: { number: string }) {
           </p>
           {customerCanCancel(order.status) &&
             (confirmCancel ? (
-              <div className="rounded-xl bg-red-50 p-4 text-sm">
+              <div
+                role="alertdialog"
+                className="rounded-xl bg-red-50 p-4 text-sm"
+              >
                 <p className="mb-3">
                   Cancel this order? Items go back on sale immediately.
                 </p>
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() =>
                       void act(() =>
-                        request<Order>(
-                          `/customer/orders/${encodeURIComponent(order.number)}/cancel`,
-                          {},
-                        ),
+                        request<Order>(orderPath(order.number, "/cancel"), {}),
                       ).then(() => setConfirmCancel(false))
                     }
-                    className="rounded bg-red-700 px-4 py-2 font-bold text-white"
+                    className={`rounded bg-red-700 px-4 py-2 font-bold text-white hover:bg-red-800 ${pressable}`}
                   >
                     Yes, cancel
                   </button>
                   <button
+                    type="button"
                     onClick={() => setConfirmCancel(false)}
-                    className="rounded border bg-white px-4 py-2"
+                    className={`rounded border bg-white px-4 py-2 hover:bg-gray-50 ${pressable}`}
                   >
                     Keep order
                   </button>
@@ -403,15 +330,16 @@ export default function OrderDetail({ number }: { number: string }) {
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setConfirmCancel(true)}
-                className="w-full rounded border p-3 text-sm font-bold"
+                className={`w-full rounded border p-3 text-sm font-bold hover:bg-gray-50 ${pressable}`}
               >
                 Cancel order
               </button>
             ))}
           <Link
             href="/orders"
-            className="block text-sm text-pink-600 underline"
+            className="block text-sm text-pink-600 underline hover:text-pink-700"
           >
             All my orders
           </Link>

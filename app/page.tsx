@@ -8,12 +8,18 @@ import Catalog from "@/components/Catalog";
 import StyleStudio from "@/components/style/StyleStudio";
 import TrustBar from "@/components/TrustBar";
 import ProductRail from "@/components/ProductRail";
+import RecentlyViewed from "@/components/shop/RecentlyViewed";
 import GlassBanner from "@/components/GlassBanner";
 import { CategoryShop, DepartmentStrip } from "@/components/HomeCollections";
-import { getProducts, getStorefront } from "@/lib/api";
+import { getProducts, getStorefront, siteUrl } from "@/lib/api";
 import { topTenProducts } from "@/lib/catalog-order";
+import { productPicker } from "@/lib/home-picks";
 import { bannerLink } from "@/lib/banner-link";
-import { homeLayout, type HomeSectionId } from "@/lib/store-types";
+import {
+  homeLayout,
+  sectionVisible,
+  type HomeSectionId,
+} from "@/lib/store-types";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const { settings: s } = await getStorefront();
@@ -38,6 +44,55 @@ export default async function Home() {
     .filter((p) => (p.sold || 0) > 0)
     .sort((a, b) => (b.sold || 0) - (a.sold || 0))
     .slice(0, 10);
+  // Curated picks first, then real bestsellers, then the newest styles. Each
+  // product appears in at most one rail, so the homepage never repeats itself.
+  const pick = productPicker();
+  const rails = {
+    toppicks: s.showTopTen ? pick(topTenProducts(products)) : [],
+    bestsellers: pick(bestsellers),
+    newarrivals: pick(inStock),
+  };
+  const heroShown =
+    sectionVisible(s, "hero") && store.banners.some((b) => b.slot === "hero");
+  // Organization and WebSite (with sitelinks search box) structured data.
+  const sameAs = [
+    s.instagramUrl,
+    s.facebookUrl,
+    s.youtubeUrl,
+    s.pinterestUrl,
+  ].filter(Boolean);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: s.legalName || s.storeName,
+      url: siteUrl,
+      logo: `${siteUrl}/icon.svg`,
+      ...(sameAs.length ? { sameAs } : {}),
+      ...(s.contactEmail || s.contactPhone
+        ? {
+            contactPoint: {
+              "@type": "ContactPoint",
+              contactType: "customer support",
+              areaServed: "IN",
+              ...(s.contactEmail ? { email: s.contactEmail } : {}),
+              ...(s.contactPhone ? { telephone: s.contactPhone } : {}),
+            },
+          }
+        : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: s.storeName,
+      url: siteUrl,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${siteUrl}/?q={search_term_string}#catalog`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ];
   // Every block the admin can arrange in Homepage & Footer.
   const blocks: Record<HomeSectionId, () => ReactNode> = {
     hero: () => <StoreHero store={store} />,
@@ -50,7 +105,7 @@ export default async function Home() {
         eyebrow="Just landed"
         title="New arrivals"
         href="/?sort=new#catalog"
-        products={inStock.slice(0, 10)}
+        products={rails.newarrivals}
       />
     ),
     toppicks: () =>
@@ -60,7 +115,7 @@ export default async function Home() {
           eyebrow="Chosen by our team"
           title={s.topTenTitle}
           href="/#catalog"
-          products={topTenProducts(products)}
+          products={rails.toppicks}
           tinted
         />
       ) : null,
@@ -70,7 +125,7 @@ export default async function Home() {
         eyebrow="Most ordered"
         title="Bestsellers"
         href="/#catalog"
-        products={bestsellers}
+        products={rails.bestsellers}
       />
     ),
     promos: () =>
@@ -123,16 +178,32 @@ export default async function Home() {
     <div className="storefront bg-white">
       <Header />
       <main>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        {/* The first hero banner is the page's h1; without one, name the store. */}
+        {!heroShown && (
+          <h1 className="sr-only">
+            {s.storeName}
+            {s.tagline ? ` – ${s.tagline}` : ""}
+          </h1>
+        )}
         <DepartmentStrip store={store} />
+        {/* Returning shoppers see what they last opened right below the hero. */}
+        {!heroShown && <RecentlyViewed />}
         {homeLayout(s)
           .filter((x) => x.visible)
           .map((x) => (
             <div key={x.id} data-section={x.id}>
               {blocks[x.id]()}
+              {x.id === "hero" && heroShown && <RecentlyViewed />}
             </div>
           ))}
       </main>
-      <Footer />
+      <Footer services={!sectionVisible(s, "trust")} />
     </div>
   );
 }

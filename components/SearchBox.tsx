@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import type { Product } from "@/lib/types";
@@ -98,9 +99,11 @@ export default function SearchBox() {
                   href={`/product/${p.slug}`}
                   className={`flex items-center gap-3 rounded-lg p-2 text-xs transition-colors duration-150 hover:bg-[#f6f7f8] ${active === i ? "bg-[#f1f2f4]" : ""}`}
                 >
-                  <img
+                  <Image
                     src={p.image}
                     alt=""
+                    width={36}
+                    height={48}
                     className="h-12 w-9 rounded object-cover"
                   />
                   <span className="min-w-0 break-words text-[#4d5261]">

@@ -40,10 +40,10 @@ export default function ProductGallery({
           src={selected}
           alt={name}
           fill
-          priority
+          loading="eager"
+          fetchPriority="high"
           sizes="(max-width:768px) 100vw, 50vw"
           className="object-contain"
-          unoptimized={selected.startsWith("/media/")}
         />
         <span className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-[11px] text-[#606675] shadow-sm">
           <ZoomIn size={15} />
@@ -66,7 +66,6 @@ export default function ProductGallery({
                 fill
                 sizes="64px"
                 className="object-cover"
-                unoptimized={src.startsWith("/media/")}
               />
             </button>
           ))}
@@ -101,7 +100,6 @@ export default function ProductGallery({
                 fill
                 sizes="90vw"
                 className="object-contain"
-                unoptimized={selected.startsWith("/media/")}
               />
             </div>
             {images.length > 1 && (

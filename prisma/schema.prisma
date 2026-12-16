@@ -182,6 +182,8 @@ model Customer {
   photos ReviewPhoto[]
   checkout Json?
   orders Order[]
+  // Product ids the shopper saved with the heart button, newest first.
+  wishlist String[] @default([])
 }
 
 model CustomerSession {
@@ -357,6 +359,9 @@ model Coupon {
   perCustomer   Int        @default(1)
   allowedEmails String[]   @default([])
   active        Boolean    @default(true)
+  // Listed codes appear in "Available offers" on the bag and payment pages.
+  // Unlisted codes (staff or test codes) work only when typed.
+  listed        Boolean    @default(false)
   startsAt      DateTime?
   endsAt        DateTime?
   createdAt     DateTime   @default(now())

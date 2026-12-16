@@ -28,15 +28,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   }
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
-      <div
-        className="relative hidden items-end bg-olive p-16 lg:flex"
-        style={{
-          backgroundImage:
-            "linear-gradient(0deg,rgba(30,35,25,.85),rgba(30,35,25,.1)),url(/images/about-bg.jpg)",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
+      <div className="relative hidden items-end bg-olive bg-[image:linear-gradient(0deg,rgba(30,35,25,.85),rgba(30,35,25,.1)),url(/images/about-bg.jpg)] bg-cover bg-center p-16 lg:flex">
         <div className="text-white">
           <p className="eyebrow mb-6">Behind the collection</p>
           <h1 className="serif text-6xl">
@@ -60,7 +52,9 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             <LockKeyhole size={20} />
           </div>
           <h2 className="serif text-3xl">Welcome back.</h2>
-          <p className="mb-8 mt-3 text-sm text-muted">Sign in to manage your collection.</p>
+          <p className="mb-8 mt-3 text-sm text-muted">
+            Sign in to manage your collection.
+          </p>
           <form onSubmit={submit} className="space-y-5">
             <label className="label">
               Email address
@@ -94,7 +88,10 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               <ArrowRight size={15} />
             </button>
           </form>
-          <Link href="/" className="mt-8 flex items-center gap-2 text-xs text-muted">
+          <Link
+            href="/"
+            className="mt-8 flex items-center gap-2 text-xs text-muted"
+          >
             <ArrowLeft size={14} /> Back to storefront
           </Link>
         </div>
