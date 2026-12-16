@@ -5,6 +5,7 @@ import type { Database } from "./db";
 import { body, fail } from "./route-utils";
 import { moveStock, syncProductStock } from "./inventory";
 import { payable } from "./inventory-routes";
+import { imageSchema } from "./validation";
 
 const text = (max: number) => z.string().trim().max(max);
 const money = z.number().min(0).max(100000000);
@@ -33,6 +34,7 @@ const purchaseSchema = z.object({
   vendorId: z.string().min(1),
   purchaseDate: z.iso.date(),
   invoiceNumber: text(60).default(""),
+  invoiceUrl: z.union([z.literal(""), imageSchema]).default(""),
   status: z.enum(["draft", "ordered"]).default("ordered"),
   additionalCharges: money.default(0),
   notes: text(1000).default(""),
@@ -92,6 +94,7 @@ function serializePurchase(p: PurchaseRow) {
     vendor: { ...p.vendor, code: vendorCode(p.vendor.number) },
     purchaseDate: p.purchaseDate.toISOString().slice(0, 10),
     invoiceNumber: p.invoiceNumber,
+    invoiceUrl: p.invoiceUrl,
     status: p.status,
     additionalCharges: Number(p.additionalCharges),
     total: Number(p.total),

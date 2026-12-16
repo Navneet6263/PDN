@@ -263,16 +263,18 @@ export async function shipStock(
   await syncProductStock(tx, productIds);
 }
 
-// A shipped order came back. Phase 2 restocks returned units directly.
+// A shipped order came back. Damaged pieces are booked in and written off,
+// so the history shows both the return and the loss.
 export async function returnStock(
   tx: Tx,
   orderId: string,
   orderNumber: string,
   items: Item[],
   actor: string,
+  restock = true,
 ) {
   const productIds: string[] = [];
-  for (const l of tracked(items))
+  for (const l of tracked(items)) {
     productIds.push(
       await moveStock(tx, {
         variantId: l.variantId,
@@ -283,5 +285,15 @@ export async function returnStock(
         actor,
       }),
     );
+    if (!restock)
+      await moveStock(tx, {
+        variantId: l.variantId,
+        type: "damage",
+        quantity: -l.quantity,
+        reason: `Came back damaged with order ${orderNumber}`,
+        orderId,
+        actor,
+      });
+  }
   await syncProductStock(tx, productIds);
 }

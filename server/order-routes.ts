@@ -295,7 +295,7 @@ export function adminOrderRoutes(db: Database) {
   });
   router.patch("/orders/:id", async (req, res) => {
     const id = String(req.params.id);
-    const { status, note, ...shipping } = body(orderUpdateSchema, req);
+    const { status, note, restock, ...shipping } = body(orderUpdateSchema, req);
     const actor = res.locals.actor;
     if (status === "cancelled" && actor.role !== "admin")
       throw fail("Only an admin can cancel orders.", 403);
@@ -313,7 +313,8 @@ export function adminOrderRoutes(db: Database) {
           },
         },
       });
-    if (status) await changeStatus(db, id, status, actor.name, note);
+    if (status)
+      await changeStatus(db, id, status, actor.name, note, { restock });
     const row = await db.order.findUniqueOrThrow({
       where: { id },
       include: orderInclude,

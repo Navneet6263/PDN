@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   LayoutTemplate,
   LifeBuoy,
+  LineChart,
   LogOut,
   Menu,
   Package,
@@ -33,6 +34,7 @@ const groups: { title: string; items: [string, LucideIcon][] }[] = [
       ["Overview", Gauge],
       ["Orders", Package],
       ["Sales & Regions", BarChart3],
+      ["Reports", LineChart],
     ],
   },
   {

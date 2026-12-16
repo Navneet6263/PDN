@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Search, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { InvoicePhoto, SkuPicker } from "./purchase-parts";
 import { Alert, Drawer, rupees, send, useLoad } from "./kit";
 import {
   variantLabel,
@@ -53,24 +54,10 @@ export default function PurchaseForm({
       unitCost: String(i.unitCost),
     })) || [],
   );
-  const [query, setQuery] = useState("");
+  const [invoiceUrl, setInvoiceUrl] = useState(purchase?.invoiceUrl || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? (stock.data || [])
-        .filter(
-          (r) =>
-            r.active &&
-            !lines.some((l) => l.variantId === r.id) &&
-            [r.sku, r.product.name, r.product.code, r.size, r.color]
-              .join(" ")
-              .toLowerCase()
-              .includes(q),
-        )
-        .slice(0, 8)
-    : [];
   const add = (r: StockRow) => {
     setLines((ls) => [
       ...ls,
@@ -83,7 +70,6 @@ export default function PurchaseForm({
         unitCost: r.averageCost ? String(r.averageCost) : "",
       },
     ]);
-    setQuery("");
   };
   // Add every size of a product in one go.
   const addAllSizes = (productId: string) => {
@@ -113,6 +99,7 @@ export default function PurchaseForm({
         vendorId: vendor,
         purchaseDate: date,
         invoiceNumber: invoice,
+        invoiceUrl,
         status,
         additionalCharges: Number(charges) || 0,
         notes,
@@ -203,6 +190,7 @@ export default function PurchaseForm({
               onChange={(e) => setInvoice(e.target.value)}
             />
           </label>
+          <InvoicePhoto url={invoiceUrl} onChange={setInvoiceUrl} />
           {(!purchase || purchase.status === "draft") && (
             <fieldset className="sm:col-span-2">
               <legend className="label mb-2">Status</legend>
@@ -230,48 +218,12 @@ export default function PurchaseForm({
 
         <section className="rounded-xl border bg-white p-4">
           <h3 className="mb-3 text-sm font-medium">Items</h3>
-          <div className="relative">
-            <label className="flex items-center gap-2 rounded-md border px-3">
-              <Search size={15} className="text-muted" />
-              <input
-                aria-label="Find a SKU to add"
-                placeholder="Type a product name, product ID or SKU to add…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full py-2.5 text-sm outline-none"
-              />
-            </label>
-            {matches.length > 0 && (
-              <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-white shadow-lg">
-                {matches.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center justify-between gap-2 border-b px-3 py-2 text-xs last:border-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => add(r)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <p className="truncate font-medium">
-                        {r.product.name} · {variantLabel(r.size, r.color)}
-                      </p>
-                      <p className="font-mono text-[10px] text-muted">
-                        {r.sku} · {r.onHand} on shelf
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => addAllSizes(r.product.id)}
-                      className="shrink-0 text-[11px] text-olive underline"
-                    >
-                      All sizes
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <SkuPicker
+            rows={stock.data || []}
+            exclude={lines.map((l) => l.variantId)}
+            onAdd={add}
+            onAddAll={addAllSizes}
+          />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="text-[10px] uppercase tracking-wider text-muted">

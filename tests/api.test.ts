@@ -21,6 +21,7 @@ import { checkCollections } from "./banner-collections";
 import { checkCoupons, checkOrders } from "./order-flow";
 import { checkWishlistAndOffers } from "./wishlist-offers";
 import { checkInventory } from "./inventory-flow";
+import { checkReports } from "./reports-flow";
 import { testGateway } from "../server/payments/test-gateway";
 let connection: Client,
   db: Database,
@@ -278,6 +279,9 @@ test("only listed public coupons are offered and wishlists merge safely", async 
 
 test("SKUs, vendors, purchases and the stock ledger stay in step with orders", async () =>
   checkInventory(api));
+
+test("reports, exports, stock-count import and damaged returns", async () =>
+  checkReports(api));
 
 test("festival banner selections validate, persist and respect scheduling", async () =>
   checkCollections(api));

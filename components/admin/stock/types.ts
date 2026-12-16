@@ -97,6 +97,7 @@ export type Purchase = {
   vendor: { id: string; number: number; name: string; code: string };
   purchaseDate: string;
   invoiceNumber: string;
+  invoiceUrl: string;
   status: PurchaseStatus;
   additionalCharges: number;
   total: number;

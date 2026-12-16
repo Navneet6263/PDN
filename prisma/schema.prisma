@@ -474,6 +474,8 @@ model Purchase {
   vendor            Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
   purchaseDate      DateTime
   invoiceNumber     String         @default("")
+  // Photo of the vendor's invoice (uploaded image), "" when none.
+  invoiceUrl        String         @default("")
   status            PurchaseStatus @default(ordered)
   additionalCharges Decimal        @db.Decimal(12, 2) @default(0)
   // Item cost plus additional charges, kept in step with the items.

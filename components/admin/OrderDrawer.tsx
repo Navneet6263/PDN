@@ -53,6 +53,8 @@ export default function OrderDrawer({
     trackingUrl: "",
   });
   const [confirm, setConfirm] = useState<OrderStatus | "refunded" | null>(null);
+  // Returned pieces go back on sale unless they came back damaged.
+  const [restock, setRestock] = useState(true);
   useEffect(() => {
     request<Order>(`/admin/orders/${id}`)
       .then((o) => {
@@ -194,15 +196,40 @@ export default function OrderDrawer({
                   >
                     <p>
                       {confirm === "cancelled" ? "Cancel" : "Mark as returned"}{" "}
-                      order {order.number}? Stock goes back on sale.
+                      order {order.number}?
+                      {confirm === "cancelled" &&
+                        " Held stock goes back on sale."}
                       {order.paymentStatus === "paid" &&
                         " The order will be flagged for a refund."}
                     </p>
+                    {confirm === "returned" && (
+                      <label className="mt-3 flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="mt-1 accent-olive"
+                          checked={restock}
+                          onChange={(e) => setRestock(e.target.checked)}
+                        />
+                        <span>
+                          Pieces came back in sellable condition. Put them back
+                          in stock.
+                          <span className="block text-xs text-muted">
+                            Untick if they are damaged; they are recorded as
+                            damaged in stock history.
+                          </span>
+                        </span>
+                      </label>
+                    )}
                     <div className="mt-3 flex gap-2">
                       <Btn
                         look="danger"
                         disabled={busy}
-                        onClick={() => patch({ status: confirm })}
+                        onClick={() =>
+                          patch({
+                            status: confirm,
+                            ...(confirm === "returned" ? { restock } : {}),
+                          })
+                        }
                       >
                         Yes, continue
                       </Btn>

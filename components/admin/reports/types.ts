@@ -1,0 +1,72 @@
+export type Breakdown = { units: number; revenue: number };
+export type Report = {
+  range: { from: string; to: string; days: number };
+  sales: {
+    revenue: number;
+    orders: number;
+    units: number;
+    averageOrder: number;
+    itemRevenue: number;
+    discount: number;
+    shipping: number;
+    customers: number;
+    repeatCustomers: number;
+    cancelled: number;
+    awaitingPayment: number;
+    returnedOrders: number;
+    returnedUnits: number;
+    returnRate: number;
+    costOfGoods: number;
+    grossMargin: number;
+    marginPercent: number | null;
+    costCoverage: number;
+  };
+  daily: { day: string; revenue: number; orders: number; units: number }[];
+  products: (Breakdown & {
+    productId: string | null;
+    code: string;
+    name: string;
+    category: string;
+    cost: number;
+    margin: number | null;
+    returns: number;
+  })[];
+  skus: (Breakdown & {
+    sku: string;
+    name: string;
+    size: string;
+    color: string;
+  })[];
+  categories: (Breakdown & { category: string })[];
+  sizes: (Breakdown & { size: string })[];
+  payments: (Breakdown & { method: string })[];
+  regions: (Breakdown & { state: string })[];
+  stock: {
+    productId: string;
+    code: string;
+    name: string;
+    category: string;
+    published: boolean;
+    onHand: number;
+    available: number;
+    sold: number;
+    costValue: number;
+    retailValue: number;
+    uncosted: number;
+    lastSold: string | null;
+    sellThrough: number;
+    daysOfCover: number | null;
+  }[];
+  vendors: {
+    vendorId: string;
+    code: string;
+    name: string;
+    purchases: number;
+    billed: number;
+    paid: number;
+    due: number;
+    units: number;
+    received: number;
+  }[];
+  purchaseMonths: { month: string; billed: number; paid: number }[];
+};

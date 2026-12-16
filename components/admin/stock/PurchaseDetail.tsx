@@ -157,6 +157,16 @@ export default function PurchaseDetail({
         {p.invoiceNumber && (
           <span className="text-xs text-muted">Invoice {p.invoiceNumber}</span>
         )}
+        {p.invoiceUrl && (
+          <a
+            href={p.invoiceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-olive underline"
+          >
+            View invoice photo
+          </a>
+        )}
       </div>
 
       <section className="rounded-xl border bg-white p-4">

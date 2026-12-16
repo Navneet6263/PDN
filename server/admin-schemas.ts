@@ -176,6 +176,8 @@ export const orderUpdateSchema = z.object({
     .union([z.literal(""), z.url({ protocol: /^https$/ }).max(500)])
     .optional(),
   note: text(1000).optional(),
+  // Returns only: false records the pieces as damaged instead of restocking.
+  restock: z.boolean().optional(),
 });
 export const orderPaymentSchema = z.object({
   status: z.enum(["paid", "refunded"]),

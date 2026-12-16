@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { Download, PackagePlus, RefreshCw, Search } from "lucide-react";
+import { Download, FileUp, PackagePlus, RefreshCw, Search } from "lucide-react";
 import { Alert, PageHead, Pill, Stat, rupees, stamp, useLoad } from "./kit";
 import SkuDrawer from "./SkuDrawer";
+import StockImport from "./StockImport";
 import {
   moveLabels,
   stockState,
@@ -34,6 +35,7 @@ export default function InventoryPanel({
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const refresh = () => {
     void rows.load();
     void summary.load();
@@ -135,6 +137,15 @@ export default function InventoryPanel({
         >
           <Download size={15} /> Export CSV
         </button>
+        {canEdit && (
+          <button
+            onClick={() => setImporting(true)}
+            disabled={!rows.data}
+            className="btn-outline rounded-lg"
+          >
+            <FileUp size={15} /> Import count
+          </button>
+        )}
         {canEdit && (
           <button onClick={onPurchase} className="btn rounded-lg">
             <PackagePlus size={15} /> Record purchase
@@ -343,6 +354,13 @@ export default function InventoryPanel({
         </section>
       )}
 
+      {importing && rows.data && (
+        <StockImport
+          stock={rows.data}
+          onClose={() => setImporting(false)}
+          onDone={refresh}
+        />
+      )}
       {selected && (
         <SkuDrawer
           key={selected.id}

@@ -30,6 +30,21 @@ const adjustSchema = z.discriminatedUnion("type", [
     reason,
   }),
 ]);
+// Spreadsheet stock count: a physical count and/or low-stock level per SKU.
+const importSchema = z.object({
+  reason,
+  apply: z.boolean(),
+  rows: z
+    .array(
+      z.object({
+        sku: z.string().trim().toUpperCase().min(1).max(60),
+        counted: z.number().int().min(0).max(1000000).nullable(),
+        minStock: z.number().int().min(0).max(100000).nullable(),
+      }),
+    )
+    .min(1, "The file has no rows")
+    .max(5000, "Import up to 5,000 rows at a time"),
+});
 const variantSchema = z.object({
   minStock: z.number().int().min(0).max(100000),
 });
@@ -211,6 +226,83 @@ export function inventoryRoutes(db: Database) {
       await syncProductStock(tx, [v.productId]);
     });
     res.json({ ok: true });
+  });
+
+  // Preview first (apply: false), then apply the same rows. Only rows that
+  // change something are written; rows with problems are skipped.
+  router.post("/inventory/import", async (req, res) => {
+    const data = body(importSchema, req);
+    const actor = res.locals.actor.name as string;
+    const result = await db.$transaction(
+      async (tx) => {
+        const variants = await tx.productVariant.findMany({
+          where: { sku: { in: data.rows.map((r) => r.sku) } },
+          include: { product: { select: { name: true } } },
+        });
+        const bySku = new Map(variants.map((v) => [v.sku, v]));
+        const seen = new Set<string>();
+        const rows = data.rows.map((r) => {
+          const v = bySku.get(r.sku);
+          const error = !v
+            ? "SKU not found"
+            : seen.has(r.sku)
+              ? "SKU appears twice in the file"
+              : r.counted !== null && r.counted < v.reserved
+                ? `${v.reserved} units are held for orders`
+                : "";
+          seen.add(r.sku);
+          return {
+            sku: r.sku,
+            product: v?.product.name || "",
+            size: v?.size || "",
+            color: v?.color || "",
+            onHand: v?.onHand ?? null,
+            counted: r.counted,
+            change: v && r.counted !== null ? r.counted - v.onHand : 0,
+            minStock: v?.minStock ?? null,
+            newMinStock:
+              v && r.minStock !== null && r.minStock !== v.minStock
+                ? r.minStock
+                : null,
+            error,
+            id: v?.id,
+            productId: v?.productId,
+          };
+        });
+        if (data.apply) {
+          const touched: string[] = [];
+          for (const r of rows) {
+            if (r.error || !r.id) continue;
+            if (r.change) {
+              await moveStock(tx, {
+                variantId: r.id,
+                type: "adjustment",
+                quantity: r.change,
+                reason: `Stock count import (${r.counted}): ${data.reason}`,
+                actor,
+              });
+              touched.push(r.productId!);
+            }
+            if (r.newMinStock !== null)
+              await tx.productVariant.update({
+                where: { id: r.id },
+                data: { minStock: r.newMinStock },
+              });
+          }
+          await syncProductStock(tx, touched);
+        }
+        return rows.map(({ id, productId, ...r }) => r);
+      },
+      { timeout: 120000 },
+    );
+    res.json({
+      applied: data.apply,
+      rows: result,
+      changes: result.filter(
+        (r) => !r.error && (r.change || r.newMinStock !== null),
+      ).length,
+      errors: result.filter((r) => r.error).length,
+    });
   });
 
   router.patch("/variants/:id", async (req, res) => {

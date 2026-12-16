@@ -392,6 +392,7 @@ export async function changeStatus(
   next: OrderStatus,
   actor: string,
   note = "",
+  options: { restock?: boolean } = {},
 ) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
@@ -411,7 +412,14 @@ export async function changeStatus(
     if (next === "cancelled" && (await claimStockReturn(tx, orderId)))
       await releaseStock(tx, items);
     if (next === "returned" && (await claimStockReturn(tx, orderId)))
-      await returnStock(tx, orderId, order.number, items, actor);
+      await returnStock(
+        tx,
+        orderId,
+        order.number,
+        items,
+        actor,
+        options.restock !== false,
+      );
     if (next === "shipped")
       await shipStock(tx, orderId, order.number, items, actor);
     // Cash collected at the door completes a COD payment.
@@ -430,7 +438,11 @@ export async function changeStatus(
           create: {
             kind: "status",
             status: next,
-            message: note || `Marked ${next.replaceAll("_", " ")}.`,
+            message:
+              note ||
+              (next === "returned" && options.restock === false
+                ? "Marked returned. Pieces came back damaged and were not restocked."
+                : `Marked ${next.replaceAll("_", " ")}.`),
             actor,
           },
         },

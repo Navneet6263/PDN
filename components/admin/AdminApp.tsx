@@ -7,6 +7,7 @@ import InventoryPanel from "./stock/InventoryPanel";
 import PurchasesPanel from "./stock/PurchasesPanel";
 import VendorsPanel from "./stock/VendorsPanel";
 import StockAlerts from "./stock/StockAlerts";
+import ReportsPanel from "./reports/ReportsPanel";
 import ResourcePanel from "./ResourcePanel";
 import SettingsPanel from "./SettingsPanel";
 import { resources } from "./resource-config";
@@ -187,6 +188,8 @@ export default function AdminApp() {
           startNew={newPurchase}
           onStarted={() => setNewPurchase(null)}
         />
+      ) : page === "Reports" ? (
+        <ReportsPanel />
       ) : page === "Vendors" ? (
         <VendorsPanel
           canDelete={actor.role === "admin"}

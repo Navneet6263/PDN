@@ -23,6 +23,8 @@ import { cartRoutes, quoteCart } from "./cart-routes";
 import { reviewRoutes } from "./review-routes";
 import { inventoryRoutes } from "./inventory-routes";
 import { purchaseRoutes } from "./purchase-routes";
+import { reportRoutes } from "./report-routes";
+import { exportRoutes } from "./export-routes";
 import { cartSchema } from "../lib/shopping";
 import {
   adminOrderRoutes,
@@ -132,6 +134,8 @@ export function createApp(db: Database, config: ServerConfig) {
       ((req.method === "GET" &&
         ["/products", "/categories"].includes(req.path)) ||
         (req.method === "PATCH" && /^\/orders\/[^/]+$/.test(req.path)) ||
+        // Invoice photos for purchases.
+        (req.method === "POST" && req.path === "/uploads") ||
         (req.method !== "DELETE" &&
           /^\/(inventory|variants|vendors|purchases)(\/|$)/.test(req.path)));
     if (
@@ -148,6 +152,8 @@ export function createApp(db: Database, config: ServerConfig) {
     storeAdminRoutes(db),
     inventoryRoutes(db),
     purchaseRoutes(db),
+    reportRoutes(db),
+    exportRoutes(db),
     teamRoutes(db, config.email),
     supportRoutes(db),
     salesRoutes(db),
