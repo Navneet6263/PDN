@@ -274,7 +274,6 @@ export default function AdminApp() {
                 setNotice("");
               }}
               onDelete={setDeleting}
-              inventory={page === "Inventory"}
             />
           )}
         </>

@@ -143,6 +143,8 @@ export type OrderLine = {
   image: string;
   size: string;
   color: string;
+  // Empty for orders from before SKU-level stock.
+  sku?: string;
   quantity: number;
   unitPrice: number;
   mrp: number;

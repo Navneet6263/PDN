@@ -260,6 +260,7 @@ export async function checkInventory(api: Api) {
   );
   assert.equal(placed.status, 201);
   const order = (await placed.json()).order;
+  assert.equal(order.items[0].sku, sku("S").sku);
   assert.deepEqual(
     [(await row(S)).onHand, (await row(S)).reserved, (await row(S)).available],
     [6, 2, 4],

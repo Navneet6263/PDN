@@ -54,6 +54,9 @@ export function OrderItems({ order }: { order: Order }) {
                 {i.color ? ` · ${i.color}` : ""} · {money(i.unitPrice)} ×{" "}
                 {i.quantity}
               </p>
+              {i.sku && (
+                <p className="font-mono text-[10px] text-muted">{i.sku}</p>
+              )}
             </div>
             <p className="tabular-nums">{money(i.unitPrice * i.quantity)}</p>
           </li>

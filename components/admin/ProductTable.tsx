@@ -5,12 +5,10 @@ export default function ProductTable({
   products,
   onEdit,
   onDelete,
-  inventory,
 }: {
   products: Product[];
   onEdit: (p: Product) => void;
   onDelete: (p: Product) => void;
-  inventory: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -125,7 +123,7 @@ export default function ProductTable({
         <p className="p-12 text-center text-sm text-muted">No products match your filters.</p>
       )}
       <div className="border-t px-5 py-4 text-[11px] text-muted">
-        {list.length} products {inventory ? "· Edit a product to update its stock quantity." : ""}
+        {list.length} products · Stock is managed per size in Inventory
       </div>
     </section>
   );

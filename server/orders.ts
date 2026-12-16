@@ -30,7 +30,8 @@ type Tx = Prisma.TransactionClient;
 export const PAYMENT_WINDOW_MINUTES = 30;
 
 export const orderInclude = {
-  items: true,
+  // The SKU tells the packer exactly which piece to pick.
+  items: { include: { variant: { select: { sku: true } } } },
   payments: { orderBy: { createdAt: "asc" as const } },
   events: { orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.OrderInclude;
@@ -61,6 +62,7 @@ export function serializeOrder(row: Row | ListRow, detail = true): Order {
       image: i.image,
       size: i.size,
       color: i.color,
+      sku: (i as { variant?: { sku: string } | null }).variant?.sku || "",
       quantity: i.quantity,
       unitPrice: Number(i.unitPrice),
       mrp: Number(i.mrp),
