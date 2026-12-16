@@ -134,33 +134,7 @@ export default async function ProductPage({ params }: Props) {
             ),
           }}
         />
-        <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
-          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-[#7b8190]">
-            <li>
-              <Link href="/" className="hover:text-[#ff3f6c]">
-                Home
-              </Link>
-            </li>
-            <li aria-hidden>
-              <ChevronRight size={12} />
-            </li>
-            <li>
-              <Link
-                href={`/?category=${p.category}#catalog`}
-                className="hover:text-[#ff3f6c]"
-              >
-                {department}
-              </Link>
-            </li>
-            <li aria-hidden>
-              <ChevronRight size={12} />
-            </li>
-            <li aria-current="page" className="truncate text-[#282c3f]">
-              {p.name}
-            </li>
-          </ol>
-        </nav>
-
+        {/* The page path stays in the BreadcrumbList data for Google only. */}
         <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
           <div className="md:sticky md:top-28">
             <ProductGallery

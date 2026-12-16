@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import SearchBox from "./SearchBox";
 import BagLink from "./shop/BagLink";
+import BrandLogo from "./BrandLogo";
 import MobileTabBar from "./MobileTabBar";
 import { sectionVisible, type Storefront } from "@/lib/store-types";
 export default function StoreNavigation({ store }: { store: Storefront }) {
@@ -44,15 +45,16 @@ export default function StoreNavigation({ store }: { store: Storefront }) {
           <Link
             href="/"
             aria-label={`${store.settings.storeName} home`}
-            className="flex shrink-0 items-center gap-2.5"
+            className="flex shrink-0 items-center gap-2.5 xl:mr-4"
           >
-            <span className="font-display flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff3f6c] via-[#c93f74] to-[#3d1f35] text-2xl font-semibold italic text-white shadow-[0_8px_18px_-8px_#ff3f6c] sm:h-10 sm:w-10 sm:text-[28px]">
-              {store.settings.storeName.trim().charAt(0).toLowerCase() || "t"}
-            </span>
-            <span className="font-display text-xl font-semibold leading-none tracking-tight text-[#3d1f35] sm:text-2xl">
-              {store.settings.storeName}
+            <span className="flex flex-col">
+              <BrandLogo
+                name={store.settings.storeName}
+                className="h-7 sm:h-9"
+                priority
+              />
               {store.settings.tagline && (
-                <span className="mt-1 hidden font-sans text-[8px] font-semibold uppercase tracking-[.26em] text-[#9a7a8c] sm:block">
+                <span className="mt-1.5 hidden text-[8px] font-semibold uppercase tracking-[.26em] text-[#7d8a80] sm:block">
                   {store.settings.tagline}
                 </span>
               )}

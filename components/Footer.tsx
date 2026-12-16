@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "./BrandLogo";
 import {
   Facebook,
   Instagram,
@@ -165,15 +166,10 @@ export default async function Footer({
           <div className="pb-6 lg:pb-0">
             <Link
               href="/"
-              className="flex items-center gap-3"
+              className="inline-flex"
               aria-label={`${s.storeName} home`}
             >
-              <span className="font-display flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff3f6c] via-[#c93f74] to-[#3d1f35] text-[28px] font-semibold italic text-white">
-                {s.storeName.trim().charAt(0).toLowerCase()}
-              </span>
-              <span className="font-display text-3xl font-semibold">
-                {s.storeName}
-              </span>
+              <BrandLogo name={s.storeName} className="h-10" />
             </Link>
             <p className="mt-4 max-w-xs text-[13px] leading-6 text-[#7a6573]">
               {s.footerText}

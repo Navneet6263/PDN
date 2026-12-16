@@ -16,7 +16,8 @@ export const settingsSchema = z.object({
   heroTitle: text(150).min(1),
   heroSubtitle: text(500),
   heroEyebrow: text(100),
-  heroImage: imageSchema,
+  // Empty = no fallback hero; the hero then shows only scheduled banners.
+  heroImage: z.union([z.literal(""), imageSchema]),
   heroButtonLabel: text(50),
   heroLink: localLink,
   catalogTitle: text(120).min(1),

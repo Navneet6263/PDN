@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "../BrandLogo";
 import { ShieldCheck } from "lucide-react";
 import { getStorefront } from "@/lib/api";
 
@@ -23,14 +25,20 @@ export default async function CheckoutHeader({
         <Link
           href="/"
           aria-label={`${settings.storeName} home`}
-          className="flex shrink-0 items-center gap-2"
+          className="flex shrink-0 items-center"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ff3f6c] text-2xl font-black italic text-white sm:h-9 sm:w-9">
-            {settings.storeName.trim().charAt(0).toLowerCase() || "t"}
-          </span>
-          <span className="hidden text-base font-extrabold sm:inline">
-            {settings.storeName}
-          </span>
+          <Image
+            src="/icon.svg"
+            alt={settings.storeName}
+            width={36}
+            height={36}
+            unoptimized
+            className="h-8 w-8 rounded-lg sm:hidden"
+          />
+          <BrandLogo
+            name={settings.storeName}
+            className="hidden h-7 sm:block"
+          />
         </Link>
         <nav aria-label="Checkout progress">
           <ol className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] sm:gap-3 sm:text-xs">

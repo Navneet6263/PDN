@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: s.storeName,
       title: s.seoTitle,
       description: s.seoDescription,
-      images: [s.heroImage],
+      images: s.heroImage ? [s.heroImage] : [],
     },
   };
 }
@@ -52,8 +52,10 @@ export default async function Home() {
     bestsellers: pick(bestsellers),
     newarrivals: pick(inStock),
   };
+  // StoreHero shows hero banners, else the fallback hero image, else nothing.
   const heroShown =
-    sectionVisible(s, "hero") && store.banners.some((b) => b.slot === "hero");
+    sectionVisible(s, "hero") &&
+    (store.banners.some((b) => b.slot === "hero") || Boolean(s.heroImage));
   // Organization and WebSite (with sitelinks search box) structured data.
   const sameAs = [
     s.instagramUrl,
@@ -67,7 +69,7 @@ export default async function Home() {
       "@type": "Organization",
       name: s.legalName || s.storeName,
       url: siteUrl,
-      logo: `${siteUrl}/icon.svg`,
+      logo: `${siteUrl}/brand/workari-mark-512.png`,
       ...(sameAs.length ? { sameAs } : {}),
       ...(s.contactEmail || s.contactPhone
         ? {

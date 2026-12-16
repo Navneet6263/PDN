@@ -25,6 +25,8 @@ export default function StoreHero({ store }: { store: Storefront }) {
     }, 5000);
     return () => clearInterval(timer);
   }, [paused, hover, banners.length]);
+  // No hero banners and no fallback photo: leave the space to the page.
+  if (!banners.length && !s.heroImage) return null;
   const b = banners[index] ||
     banners[0] || {
       id: "default",
